@@ -1,10 +1,10 @@
-"""Просмотр итогов двух методов простого ранжирования."""
+"""Просмотр итогов простого ранжирования."""
 from PySide6.QtWidgets import QLabel
 
 from ...core.models import Role
 from ..widgets import AnimatedTabs
 from .base import SplitPage
-from .ranking import RankingResults, STRICT_RANKING_TITLE, TIED_RANKING_TITLE
+from .ranking import RankingResults, STRICT_RANKING_TITLE, TIED_RANKING_TITLE, tied_ranking_placeholder
 
 
 class AnalystPage(SplitPage):
@@ -22,9 +22,8 @@ class AnalystPage(SplitPage):
 
         self.method_tabs = AnimatedTabs()
         self.strict = RankingResults(state)
-        self.tied = RankingResults(state, tied=True)
         self.method_tabs.addTab(self.strict, STRICT_RANKING_TITLE)
-        self.method_tabs.addTab(self.tied, TIED_RANKING_TITLE)
+        self.method_tabs.addTab(tied_ranking_placeholder(), TIED_RANKING_TITLE)
         self.main_v.addWidget(self.method_tabs, 1)
         self.reload()
 
@@ -32,7 +31,6 @@ class AnalystPage(SplitPage):
         super().reload()
         self.sync_project_box()
         self.strict.reload()
-        self.tied.reload()
 
-    def show_method(self, tied: bool):
-        self.method_tabs.setCurrentWidget(self.tied if tied else self.strict)
+    def show_ranking(self):
+        self.method_tabs.setCurrentWidget(self.strict)

@@ -26,7 +26,7 @@ class SplitPage(QWidget):
     project_requested = Signal(int)
     theme_requested = Signal()
     save_requested = Signal()
-    results_requested = Signal(bool)
+    results_requested = Signal()
 
     def __init__(self, state: AppState, parent=None):
         super().__init__(parent)

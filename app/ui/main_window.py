@@ -85,9 +85,9 @@ class MainWindow(QMainWindow):
     def switch_project(self, index: int) -> None:
         self.state.select(index)
 
-    def show_results(self, tied: bool = False) -> None:
+    def show_results(self) -> None:
         self.switch_role(Role.ANALYST)
-        self.analyst.show_method(tied)
+        self.analyst.show_ranking()
 
     # ------------------------------------------------------------- данные
 

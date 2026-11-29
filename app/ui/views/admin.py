@@ -38,13 +38,8 @@ class AdminPage(SplitPage):
         self.guide.setWordWrap(True)
         layout.addWidget(self.guide)
 
-        stats = QHBoxLayout()
-        stats.setSpacing(14)
         self.strict_progress = StatCard("Без связанных рангов")
-        self.tied_progress = StatCard("Со связанными рангами")
-        stats.addWidget(self.strict_progress, 1)
-        stats.addWidget(self.tied_progress, 1)
-        layout.addLayout(stats)
+        layout.addWidget(self.strict_progress)
 
         tables = QHBoxLayout()
         tables.setSpacing(14)
@@ -53,7 +48,7 @@ class AdminPage(SplitPage):
             "Добавить альтернативу", self._add_alternative, self.state.remove_alternative,
         )
         experts, self.experts = self._manage_card(
-            "Эксперты", ("Имя", "Принято оценок"),
+            "Эксперты", ("Имя", "Ранжирование"),
             "Добавить эксперта", self._add_expert, self.state.remove_expert,
         )
         tables.addWidget(alternatives, 1)
@@ -63,7 +58,7 @@ class AdminPage(SplitPage):
         self.open_expert = button("К вводу оценок", "arrow_forward", role="primary")
         self.open_expert.clicked.connect(lambda: self.role_requested.emit(Role.EXPERT))
         self.open_results = button("Открыть итоги", "bar_chart")
-        self.open_results.clicked.connect(lambda: self.results_requested.emit(False))
+        self.open_results.clicked.connect(self.results_requested.emit)
         actions = QHBoxLayout()
         actions.addStretch(1)
         actions.addWidget(self.open_results)
@@ -111,13 +106,11 @@ class AdminPage(SplitPage):
         else:
             self.guide.setText("Перейдите к вводу оценок и примите ранжирование каждого эксперта.")
         strict = self.state.ranking_summary().points
-        tied = self.state.ranking_summary(tied=True).points
         self.strict_progress.set_value(f"{len(strict)} / {len(project.experts)}", "экспертов с оценкой")
-        self.tied_progress.set_value(f"{len(tied)} / {len(project.experts)}", "экспертов с оценкой")
         self.open_expert.setEnabled(len(project.alternatives) >= 2 and bool(project.experts))
         self._fill_table(self.alternatives, [(a.id, a.name) for a in project.alternatives])
         self._fill_table(self.experts, [
-            (e.id, e.name, f"{int(e.id in strict) + int(e.id in tied)} / 2")
+            (e.id, e.name, "Принята" if e.id in strict else "Ожидается")
             for e in project.experts
         ])
 

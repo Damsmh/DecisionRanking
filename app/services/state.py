@@ -4,9 +4,7 @@ from collections.abc import Sequence
 from PySide6.QtCore import QObject, Signal
 
 from ..core.models import Alternative, Dataset, Expert, MatrixKind, PairwiseMatrix, Project
-from ..core.ranking import (
-    RankingSummary, is_complete_grouping, is_complete_order, summarize, summarize_with_ties,
-)
+from ..core.ranking import RankingSummary, is_complete_order, summarize
 
 
 class AppState(QObject):
@@ -94,16 +92,7 @@ class AppState(QObject):
         self.dataset.rankings[expert_id] = order.copy()
         self.changed.emit()
 
-    def set_tied_ranking(self, expert_id: str, groups: list[list[str]]) -> None:
-        ids = self._ballot_alternatives(expert_id)
-        if not is_complete_grouping(groups, ids):
-            raise ValueError("Укажите группу для каждой альтернативы.")
-        self.dataset.tied_rankings[expert_id] = [group.copy() for group in groups]
-        self.changed.emit()
-
-    def ranking_summary(self, tied: bool = False) -> RankingSummary:
-        if tied:
-            return summarize_with_ties(self.project, self.dataset.tied_rankings)
+    def ranking_summary(self) -> RankingSummary:
         return summarize(self.project, self.dataset.rankings)
 
     def _ballot_alternatives(self, expert_id: str) -> set[str]:

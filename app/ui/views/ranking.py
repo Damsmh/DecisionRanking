@@ -1,17 +1,27 @@
 """Редакторы экспертных оценок и таблица итогов."""
-from itertools import groupby
-
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView, QHeaderView, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
-    QSpinBox, QTableWidget, QTableWidgetItem, QWidget,
+    QTableWidget, QTableWidgetItem, QWidget,
 )
 
-from ...core.ranking import is_complete_grouping, is_complete_order, points_for_groups
+from ...core.ranking import is_complete_order
 from ..widgets import Card, button, vbox
 
 STRICT_RANKING_TITLE = "Без связанных рангов"
 TIED_RANKING_TITLE = "Со связанными рангами"
+
+
+def tied_ranking_placeholder():
+    page = QWidget()
+    layout = vbox(page, (24, 16, 24, 24))
+    card = Card("Ранжирование со связанными рангами")
+    status = QLabel("Метод в разработке.")
+    status.setObjectName("Muted")
+    card.add(status)
+    layout.addWidget(card)
+    layout.addStretch(1)
+    return page
 
 
 class OrderInput(QWidget):
@@ -77,87 +87,23 @@ class OrderInput(QWidget):
         self.changed.emit()
 
 
-class GroupInput(QWidget):
-    changed = Signal()
-
-    def __init__(self):
-        super().__init__()
-        layout = vbox(self)
-        self.table = _table(("Альтернатива", "Группа предпочтения", "Ранг"), stretch_column=0)
-        self.table.setAccessibleName("Группы предпочтения и предварительные ранги")
-        layout.addWidget(self.table)
-        self.spins: dict[str, QSpinBox] = {}
-
-    def reload(self, alternatives, saved):
-        # Номер группы в редакторе задаёт порядок. Баллы зависят от числа занятых позиций.
-        saved_order = {}
-        next_group = 0
-        for group in saved:
-            if not isinstance(group, list):
-                continue
-            members = [key for key in group if isinstance(key, str) and key in alternatives]
-            if members:
-                next_group += 1
-                saved_order.update(dict.fromkeys(members, next_group))
-        # В новом составе проекта отсутствующие альтернативы ставятся после известных.
-        self.spins.clear()
-        self.table.setRowCount(0)
-        self.table.setRowCount(len(alternatives))
-        for row, (key, name) in enumerate(alternatives.items()):
-            self.table.setItem(row, 0, _item(name))
-            if key not in saved_order:
-                next_group += 1
-                saved_order[key] = next_group
-            spin = QSpinBox()
-            spin.setAlignment(Qt.AlignCenter)
-            spin.setRange(1, len(alternatives))
-            spin.setValue(saved_order[key])
-            spin.setAccessibleName(f"Группа для «{name}»")
-            spin.valueChanged.connect(self._groups_changed)
-            self.table.setCellWidget(row, 1, spin)
-            self.spins[key] = spin
-        self._preview()
-
-    def value(self):
-        ranked = sorted(self.spins, key=lambda key: self.spins[key].value())
-        return [list(keys) for _, keys in groupby(ranked, key=lambda key: self.spins[key].value())]
-
-    def _preview(self):
-        points = points_for_groups(self.value())
-        for row, key in enumerate(self.spins):
-            self.table.setItem(row, 2, _item(_number(points[key]), center=True))
-
-    def _groups_changed(self, *_):
-        self._preview()
-        self.changed.emit()
-
-
 class RankingEditor(QWidget):
     save_requested = Signal()
-    results_requested = Signal(bool)
+    results_requested = Signal()
     accepted = Signal()
 
-    def __init__(self, state, tied: bool = False):
+    def __init__(self, state):
         super().__init__()
         self.state = state
-        self.tied = tied
         self.expert_id = None
         layout = vbox(self, (24, 16, 24, 24), 14)
 
-        if tied:
-            description = (
-                "Присвойте одинаковый номер группы равноценным альтернативам. "
-                "Группа 1 — лучшая. Ранги пересчитываются автоматически."
-            )
-            self.input = GroupInput()
-        else:
-            description = (
-                "Расположите альтернативы от лучшей к худшей. "
-                "Перетащите строку или используйте кнопки «Выше» и «Ниже»."
-            )
-            self.input = OrderInput()
+        self.input = OrderInput()
         card = Card("Порядок предпочтений")
-        hint = QLabel(description)
+        hint = QLabel(
+            "Расположите альтернативы от лучшей к худшей. "
+            "Перетащите строку или используйте кнопки «Выше» и «Ниже»."
+        )
         hint.setObjectName("Muted")
         hint.setWordWrap(True)
         card.add(hint)
@@ -176,7 +122,7 @@ class RankingEditor(QWidget):
         self.save.clicked.connect(self.save_requested.emit)
         actions.addWidget(self.save)
         self.results = button("Смотреть итоги", "bar_chart")
-        self.results.clicked.connect(lambda: self.results_requested.emit(self.tied))
+        self.results.clicked.connect(self.results_requested.emit)
         actions.addWidget(self.results)
         self.confirm = button("Принять ранжирование", role="primary")
         self.confirm.clicked.connect(self._accept)
@@ -186,13 +132,8 @@ class RankingEditor(QWidget):
     def reload(self, expert_id):
         self.expert_id = expert_id
         alternatives = {a.id: a.name for a in self.state.project.alternatives}
-        dataset = self.state.dataset
-        if self.tied:
-            saved = dataset.tied_rankings.get(expert_id, [])
-            accepted = is_complete_grouping(saved, set(alternatives))
-        else:
-            saved = dataset.rankings.get(expert_id, [])
-            accepted = is_complete_order(saved, set(alternatives))
+        saved = self.state.dataset.rankings.get(expert_id, [])
+        accepted = is_complete_order(saved, set(alternatives))
         self.input.reload(alternatives, saved if isinstance(saved, list) else [])
         ready = expert_id is not None and len(alternatives) >= 2
         self.input.setEnabled(ready)
@@ -217,10 +158,7 @@ class RankingEditor(QWidget):
 
     def _accept(self):
         try:
-            if self.tied:
-                self.state.set_tied_ranking(self.expert_id, self.input.value())
-            else:
-                self.state.set_ranking(self.expert_id, self.input.value())
+            self.state.set_ranking(self.expert_id, self.input.value())
         except ValueError as error:
             self._set_status(str(error))
             return
@@ -229,10 +167,9 @@ class RankingEditor(QWidget):
 
 
 class RankingResults(QWidget):
-    def __init__(self, state, tied: bool = False):
+    def __init__(self, state):
         super().__init__()
         self.state = state
-        self.tied = tied
         layout = vbox(self, (24, 16, 24, 24), 14)
 
         self.leader = QLabel()
@@ -255,7 +192,7 @@ class RankingResults(QWidget):
 
     def reload(self):
         project = self.state.project
-        summary = self.state.ranking_summary(self.tied)
+        summary = self.state.ranking_summary()
         experts = len(summary.points)
         self._show_overview(project, summary, experts)
         headers = ["Место", "Альтернатива", *(e.name for e in project.experts), "Сумма", "Норм. ранг"]
@@ -296,10 +233,8 @@ class RankingResults(QWidget):
         if summary.concordance is not None:
             w = f"{summary.concordance:.3f}".replace(".", ",")
             text += f"   ·   Конкордация W = {w}"
-        elif experts < 2:
-            text += "   ·   Для W нужны оценки двух экспертов"
         else:
-            text += "   ·   W не определён при полностью совпадающих рангах внутри каждой оценки"
+            text += "   ·   Для W нужны оценки двух экспертов"
         self.status.setText(text)
 
 

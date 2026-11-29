@@ -84,9 +84,7 @@ def _qt_palette(p: Palette) -> QPalette:
 
 
 def _stylesheet(p: Palette) -> str:
-    icon_dir = ICON_DIR.as_posix()
     chevron = ICON_DIR.parent.joinpath("selector-chevron.svg").as_posix()
-    control_face = p.accent_soft if p is LIGHT else "#9ba6bf"
     return f"""
 QMainWindow, QWidget#Root, QWidget#Workspace, QDialog {{
     background: {p.background};
@@ -173,7 +171,7 @@ QPushButton:disabled, QPushButton[role="primary"]:disabled {{
     border-color: {p.border};
 }}
 
-QLineEdit, QSpinBox {{
+QLineEdit {{
     background: {p.surface};
     color: {p.ink};
     border: 1px solid {p.border};
@@ -181,7 +179,7 @@ QLineEdit, QSpinBox {{
     padding: 6px 9px;
     min-height: 23px;
 }}
-QLineEdit:focus, QSpinBox:focus, QSpinBox:hover {{ border-color: {p.accent}; }}
+QLineEdit:focus {{ border-color: {p.accent}; }}
 
 QComboBox {{
     combobox-popup: 0;
@@ -226,18 +224,6 @@ QComboBox::down-arrow {{
     height: 19px;
 }}
 QComboBox::down-arrow:disabled {{ image: none; }}
-QSpinBox {{ margin: 2px 5px; padding: 2px 28px 2px 6px; }}
-QSpinBox::up-button, QSpinBox::down-button {{
-    subcontrol-origin: border;
-    width: 24px;
-    background: {control_face};
-    border-left: 1px solid {p.border};
-}}
-QSpinBox::up-button {{ subcontrol-position: top right; border-top-right-radius: 7px; }}
-QSpinBox::down-button {{ subcontrol-position: bottom right; border-bottom-right-radius: 7px; }}
-QSpinBox::up-button:pressed, QSpinBox::down-button:pressed {{ background: {p.border}; }}
-QSpinBox::up-arrow {{ image: url("{icon_dir}/arrow_upward.svg"); width: 12px; height: 12px; }}
-QSpinBox::down-arrow {{ image: url("{icon_dir}/arrow_downward.svg"); width: 12px; height: 12px; }}
 
 QTableWidget, QListWidget {{
     background: {p.surface};

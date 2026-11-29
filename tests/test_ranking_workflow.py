@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QPushButton, QTabWidget
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTabWidget
 
 from app.core.models import Role
 from app.services import store
@@ -20,7 +20,7 @@ class RankingWorkflowTest(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
-    def test_admin_expert_and_analyst_for_both_methods(self):
+    def test_admin_expert_and_analyst(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "projects.json"
             state = AppState(store.load_or_default(path))
@@ -50,37 +50,34 @@ class RankingWorkflowTest(unittest.TestCase):
             expert.strict.confirm.click()
             self.assertEqual(state.dataset.rankings[first], [b, a, c])
 
-            expert.method_tabs.setCurrentWidget(expert.tied)
-            expert.tied.input.spins[b].setValue(1)
-            self.assertEqual(expert.tied.input.table.item(1, 2).text(), "2,5")
-            expert.tied.confirm.click()
-            self.assertEqual(state.dataset.tied_rankings[first], [[a, b], [c]])
-
+            self._check_placeholder(expert.method_tabs)
+            expert.method_tabs.setCurrentWidget(expert.strict)
             expert.experts.setCurrentIndex(1)
             expert.strict.confirm.click()
-            expert.tied.confirm.click()
-            expert.tied.results.click()
+            expert.strict.results.click()
             analyst = window.analyst
             self.assertEqual(window.role, Role.ANALYST)
-            self.assertIs(analyst.method_tabs.currentWidget(), analyst.tied)
-            self.assertEqual(analyst.tied.table.item(0, 4).text(), "5,5")
-            self.assertIn("0,929", analyst.tied.status.text())
-            analyst.method_tabs.setCurrentWidget(analyst.strict)
+            self.assertIs(analyst.method_tabs.currentWidget(), analyst.strict)
             self.assertIn("0,750", analyst.strict.status.text())
+            self._check_placeholder(analyst.method_tabs)
 
             analyst.footer.buttons[Role.ADMIN].click()
-            self.assertEqual(window.admin.experts.item(0, 1).text(), "2 / 2")
+            self.assertEqual(window.admin.experts.item(0, 1).text(), "Принята")
             with patch.object(store, "DEFAULT_PATH", path), patch(
                 "app.ui.main_window.QMessageBox.information"
             ):
                 self._button(window.admin, "Сохранить проект").click()
             saved = store.load(path)[0]
             self.assertEqual(saved.rankings[second], [a, b, c])
-            self.assertEqual(saved.tied_rankings[first], [[a, b], [c]])
+            self.assertEqual(saved.tied_rankings, {})
 
             state.add_alternative("D")
             self.assertFalse(state.ranking_summary().points)
-            self.assertFalse(state.ranking_summary(tied=True).points)
+
+    def _check_placeholder(self, tabs):
+        tabs.setCurrentIndex(1)
+        self.assertIn("Метод в разработке.", [label.text() for label in tabs.currentWidget().findChildren(QLabel)])
+        self.assertFalse(tabs.currentWidget().findChildren(QPushButton))
 
     @staticmethod
     def _button(page, name):

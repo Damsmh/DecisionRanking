@@ -42,34 +42,10 @@ class StrictRankingTest(unittest.TestCase):
                 self.assertIsNone(result.concordance)
 
 
-class TiedRankingTest(unittest.TestCase):
-    def setUp(self):
-        self.project = Project(
-            "P1", "Проект",
-            alternatives=[Alternative(key, key) for key in "ABC"],
-            experts=[Expert("E1", "Первый"), Expert("E2", "Второй")],
-        )
-
-    def test_average_ranks_and_corrected_concordance(self):
-        result = summarize_with_ties(
-            self.project, {"E1": [["A", "B"], ["C"]], "E2": [["A"], ["B"], ["C"]]},
-        )
-        self.assertEqual(result.points["E1"], {"A": 2.5, "B": 2.5, "C": 1})
-        self.assertEqual(result.totals, {"A": 5.5, "B": 4.5, "C": 2})
-        self.assertAlmostEqual(result.concordance, 13 / 14)
-        self.assertAlmostEqual(sum(result.normalized_ranks.values()), 1)
-
-    def test_all_tied_concordance_is_undefined(self):
-        result = summarize_with_ties(
-            self.project, {"E1": [["A", "B", "C"]], "E2": [["A", "B", "C"]]},
-        )
-        self.assertEqual(result.totals, {"A": 4, "B": 4, "C": 4})
-        self.assertIsNone(result.concordance)
-
-    def test_invalid_grouping_is_excluded(self):
-        for groups in ([["A", "A"], ["C"]], [["A"], [], ["B", "C"]], [["A"], ["B"]]):
-            with self.subTest(groups=groups):
-                self.assertEqual(summarize_with_ties(self.project, {"E1": groups}).points, {})
+class TiedRankingContractTest(unittest.TestCase):
+    def test_computation_is_not_connected(self):
+        with self.assertRaises(NotImplementedError):
+            summarize_with_ties(Project("P1", "Project"), {})
 
 
 if __name__ == "__main__":

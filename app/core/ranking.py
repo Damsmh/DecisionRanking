@@ -27,54 +27,38 @@ def is_complete_order(order: list[str], ids: set[str]) -> bool:
             and all(isinstance(key, str) for key in order) and set(order) == ids)
 
 
-def is_complete_grouping(groups: list[list[str]], ids: set[str]) -> bool:
-    if not isinstance(groups, list) or any(not isinstance(group, list) or not group for group in groups):
-        return False
-    return is_complete_order([key for group in groups for key in group], ids)
-
-
-def points_for_groups(groups: list[list[str]]) -> dict[str, float]:
-    """Средние баллы занятых позиций для групп от лучшей к худшей."""
-    next_rank = sum(map(len, groups))
-    points = {}
-    for group in groups:
-        # Среднее верхнего и нижнего ранга в группе, например (3 + 2) / 2.
-        rank = next_rank - (len(group) - 1) / 2
-        points.update(dict.fromkeys(group, rank))
-        next_rank -= len(group)
-    return points
-
-
 def summarize_with_ties(
     project: Project, ballots: dict[str, list[list[str]]]
 ) -> RankingSummary:
-    ids = {alternative.id for alternative in project.alternatives}
-    points = {}
-    correction = 0
-    for expert in project.experts:
-        groups = ballots.get(expert.id, [])
-        if is_complete_grouping(groups, ids):
-            points[expert.id] = points_for_groups(groups)
-            # Равные ранги уменьшают максимально возможный разброс сумм.
-            correction += sum(len(group) ** 3 - len(group) for group in groups)
-    return _summarize(ids, points, correction)
+    """Контракт из задания 3, раздел Б «Задание 3пример_Эксперт_ОЦ.docx».
+
+    Вход: альтернативы и эксперты из project. В ballots ключ — ID эксперта,
+    значение — группы ID альтернатив от лучших к худшим. Каждая альтернатива
+    входит ровно в одну группу полного ранжирования, включая одиночные группы.
+
+    Выход: points — экспертные ранги (среднее баллов занятых позиций для
+    каждой группы), totals — суммы по альтернативам, normalized_ranks —
+    доли от общей суммы, concordance — W по формулам (7.8) и (7.9)
+    с поправкой на связанные ранги. Итоговые места строятся из сводки.
+    """
+    raise NotImplementedError("Ранжирование со связанными рангами")
 
 
 def _summarize(
-    ids: set[str], points: dict[str, dict[str, float]], correction: int = 0
+    ids: set[str], points: dict[str, dict[str, float]]
 ) -> RankingSummary:
     totals = {key: sum(ballot[key] for ballot in points.values()) for key in ids}
     grand_total = sum(totals.values())
     normalized_ranks = (
         {key: total / grand_total for key, total in totals.items()} if grand_total else {}
     )
-    concordance = _kendall_w(totals, len(points), correction)
+    concordance = _kendall_w(totals, len(points))
     return RankingSummary(points, totals, concordance, normalized_ranks)
 
 
-def _kendall_w(totals: dict[str, float], experts: int, correction: int) -> float | None:
+def _kendall_w(totals: dict[str, float], experts: int) -> float | None:
     alternatives = len(totals)
-    denominator = experts * (experts * (alternatives ** 3 - alternatives) - correction)
+    denominator = experts ** 2 * (alternatives ** 3 - alternatives)
     if experts < 2 or not denominator:
         return None
     mean = experts * (alternatives + 1) / 2
