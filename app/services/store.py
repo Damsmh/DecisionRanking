@@ -12,10 +12,10 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
-from ..core.demo import Dataset
 from ..core.models import (
     Alternative,
     Criterion,
+    Dataset,
     Direction,
     Expert,
     MatrixKind,
@@ -80,7 +80,7 @@ def load_or_default(path: Path = DEFAULT_PATH) -> List[Dataset]:
                 return datasets
         except (OSError, ValueError, KeyError):
             pass  # битый файл не должен ронять приложение
-    return [Dataset(Project("P1", "Новый проект"), [])]
+    return [Dataset(Project("P1", "Новый проект"))]
 
 
 # ------------------------------------------------------------------ словари

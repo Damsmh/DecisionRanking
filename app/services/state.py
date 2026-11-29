@@ -3,8 +3,7 @@ from collections.abc import Sequence
 
 from PySide6.QtCore import QObject, Signal
 
-from ..core.demo import Dataset
-from ..core.models import Alternative, Expert, MatrixKind, PairwiseMatrix, Project
+from ..core.models import Alternative, Dataset, Expert, MatrixKind, PairwiseMatrix, Project
 from ..core.ranking import (
     RankingSummary, is_complete_grouping, is_complete_order, summarize, summarize_with_ties,
 )
@@ -46,7 +45,7 @@ class AppState(QObject):
             id=f"P{number}", name=name, description=description,
             subject_label=subject_label, subject_plural=subject_plural,
         )
-        self.datasets.append(Dataset(project, []))
+        self.datasets.append(Dataset(project))
         self.select(len(self.datasets) - 1)
         return self._index
 
