@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[co]
+
+/.build-tools/
+/build/
+/dist/
+
+/.env
+/.env.*
+!/.env.example
+/data/projects.json
+/_shot_*.png
+
+/docs/MU_dlya_IST_po_MMPKhR_lab.docx
+/docs/Задание 3пример_Эксперт_ОЦ.docx
