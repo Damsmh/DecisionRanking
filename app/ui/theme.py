@@ -30,10 +30,10 @@ LIGHT = Palette(
 )
 
 DARK = Palette(
-    background="#17171c", surface="#212127", alternate="#272730",
-    ink="#f2f0f7", muted="#bfbbcc", border="#42414d",
-    accent="#c8b7fa", accent_hover="#dbd0fc", accent_pressed="#b5a0ed",
-    accent_soft="#38314e", on_accent="#241936",
+    background="#17181c", surface="#212227", alternate="#272932",
+    ink="#f0f2fa", muted="#b9bfd0", border="#414551",
+    accent="#aabcff", accent_hover="#c4d2ff", accent_pressed="#93a8f3",
+    accent_soft="#303950", on_accent="#182551",
 )
 
 _mode = "light"
@@ -86,7 +86,7 @@ def _qt_palette(p: Palette) -> QPalette:
 def _stylesheet(p: Palette) -> str:
     icon_dir = ICON_DIR.as_posix()
     chevron = ICON_DIR.parent.joinpath("selector-chevron.svg").as_posix()
-    control_face = p.accent_soft if p is LIGHT else "#a49ab9"
+    control_face = p.accent_soft if p is LIGHT else "#9ba6bf"
     return f"""
 QMainWindow, QWidget#Root, QWidget#Workspace, QDialog {{
     background: {p.background};
