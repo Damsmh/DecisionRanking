@@ -48,7 +48,7 @@ class AdminPage(SplitPage):
             "Добавить альтернативу", self._add_alternative, self.state.remove_alternative,
         )
         experts, self.experts = self._manage_card(
-            "Эксперты", ("Имя", "Ранжирование"),
+            "Эксперты", ("Имя", "Оценка"),
             "Добавить эксперта", self._add_expert, self.state.remove_expert,
         )
         tables.addWidget(alternatives, 1)
