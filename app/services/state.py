@@ -13,6 +13,9 @@ from PySide6.QtCore import QObject, Signal
 from ..core.demo import Dataset, expert_progress
 from ..core.engine import DecisionEngine
 from ..core.lab3 import LabInputs, LabMethod, LabResult
+from ..core.ranking import (
+    RankingSummary, is_complete_grouping, is_complete_order, summarize, summarize_with_ties,
+)
 from ..core.models import (
     Alternative,
     CalculationResult,
@@ -136,6 +139,9 @@ class AppState(QObject):
         for ranking in self.dataset.rankings.values():
             if alternative_id in ranking:
                 ranking.remove(alternative_id)
+        for expert_id, groups in self.dataset.tied_rankings.items():
+            remaining = [[key for key in group if key != alternative_id] for group in groups]
+            self.dataset.tied_rankings[expert_id] = [group for group in remaining if group]
         self.project.alternatives = [
             a for a in self.project.alternatives if a.id != alternative_id
         ]
@@ -166,6 +172,7 @@ class AppState(QObject):
 
     def remove_expert(self, expert_id: str) -> None:
         self.dataset.rankings.pop(expert_id, None)
+        self.dataset.tied_rankings.pop(expert_id, None)
         self.project.experts = [e for e in self.project.experts if e.id != expert_id]
         self.dataset.judgements = [
             m for m in self.judgements if m.expert_id != expert_id
@@ -175,8 +182,23 @@ class AppState(QObject):
     # ------------------------------------------------------------- оценки
 
     def set_ranking(self, expert_id: str, order: list[str]) -> None:
+        ids = {alternative.id for alternative in self.project.alternatives}
+        if not any(expert.id == expert_id for expert in self.project.experts) or not is_complete_order(order, ids):
+            raise ValueError("Укажите порядок всех альтернатив для выбранного эксперта.")
         self.dataset.rankings[expert_id] = list(order)
         self.notify()
+
+    def set_tied_ranking(self, expert_id: str, groups: list[list[str]]) -> None:
+        ids = {alternative.id for alternative in self.project.alternatives}
+        if not any(expert.id == expert_id for expert in self.project.experts) or not is_complete_grouping(groups, ids):
+            raise ValueError("Укажите группу для каждой альтернативы выбранного эксперта.")
+        self.dataset.tied_rankings[expert_id] = [group.copy() for group in groups]
+        self.notify()
+
+    def ranking_summary(self, tied: bool = False) -> RankingSummary:
+        if tied:
+            return summarize_with_ties(self.project, self.dataset.tied_rankings)
+        return summarize(self.project, self.dataset.rankings)
 
     def set_score(self, alternative_id: str, criterion_id: str, value: float | None) -> None:
         row = self.dataset.scores.setdefault(alternative_id, {})

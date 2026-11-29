@@ -34,6 +34,7 @@ class Dataset:
     importance: dict[str, float] = field(default_factory=dict)
     concessions: dict[str, float] = field(default_factory=dict)
     weight_method: str = "rank"
+    tied_rankings: dict[str, list[list[str]]] = field(default_factory=dict)
 
 
 # --------------------------------------------------------------- «кино» (пример)
