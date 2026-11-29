@@ -14,6 +14,7 @@ class ExpertPage(SplitPage):
         self.add_project_selector()
         caption = self.rail_caption("ЭКСПЕРТ")
         self.experts = QComboBox()
+        self.experts.setPlaceholderText("Добавьте эксперта")
         caption.setBuddy(self.experts)
         self.experts.currentIndexChanged.connect(self._load_ballots)
         self.rail_v.addWidget(self.experts)
@@ -47,6 +48,9 @@ class ExpertPage(SplitPage):
             self.experts.addItem(expert.name, expert.id)
         if (index := self.experts.findData(selected)) >= 0:
             self.experts.setCurrentIndex(index)
+        elif self.experts.count():
+            self.experts.setCurrentIndex(0)
+        self.experts.setEnabled(self.experts.count() > 0)
         self.experts.blockSignals(False)
         self._load_ballots()
 

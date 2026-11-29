@@ -85,6 +85,7 @@ def _qt_palette(p: Palette) -> QPalette:
 
 def _stylesheet(p: Palette) -> str:
     icon_dir = ICON_DIR.as_posix()
+    chevron = ICON_DIR.parent.joinpath("selector-chevron.svg").as_posix()
     control_face = p.accent_soft if p is LIGHT else p.accent
     return f"""
 QMainWindow, QWidget#Root, QWidget#Workspace, QDialog {{
@@ -172,7 +173,7 @@ QPushButton:disabled, QPushButton[role="primary"]:disabled {{
     border-color: {p.border};
 }}
 
-QLineEdit, QComboBox, QSpinBox {{
+QLineEdit, QSpinBox {{
     background: {p.surface};
     color: {p.ink};
     border: 1px solid {p.border};
@@ -180,26 +181,51 @@ QLineEdit, QComboBox, QSpinBox {{
     padding: 6px 9px;
     min-height: 23px;
 }}
-QLineEdit:focus, QComboBox:focus, QSpinBox:focus {{ border-color: {p.accent}; }}
-QComboBox:hover, QSpinBox:hover {{ border-color: {p.accent}; }}
+QLineEdit:focus, QSpinBox:focus, QSpinBox:hover {{ border-color: {p.accent}; }}
+
+QComboBox {{
+    combobox-popup: 0;
+    background: {p.alternate};
+    color: {p.ink};
+    border: 1px solid {p.border};
+    border-radius: 10px;
+    min-height: 26px;
+    padding: 8px 34px 8px 12px;
+}}
+QComboBox:hover {{ background: {p.surface}; border-color: {p.accent}; }}
+QComboBox:focus, QComboBox:on {{ border-color: {p.accent}; }}
+QComboBox:disabled {{ color: {p.muted}; background: {p.surface}; }}
 QComboBox QAbstractItemView {{
     background: {p.surface};
     border: 1px solid {p.border};
-    selection-background-color: {p.accent};
-    selection-color: {p.on_accent};
+    border-radius: 10px;
+    padding: 4px;
+    color: {p.ink};
+    selection-background-color: {p.accent_soft};
+    selection-color: {p.ink};
+    outline: none;
+}}
+QComboBox QAbstractItemView::item {{
+    min-height: 24px;
+    padding: 6px 9px;
+    border-radius: 6px;
+}}
+QComboBox QAbstractItemView::item:hover {{ background: {p.alternate}; }}
+QComboBox QAbstractItemView::item:selected {{
+    background: {p.accent_soft};
+    color: {p.ink};
 }}
 QComboBox::drop-down {{
-    width: 27px;
-    border-left: 1px solid {p.border};
-    border-top-right-radius: 8px;
-    border-bottom-right-radius: 8px;
-    background: {control_face};
+    width: 36px;
+    border: none;
+    background: transparent;
 }}
 QComboBox::down-arrow {{
-    image: url("{icon_dir}/arrow_downward.svg");
-    width: 13px;
-    height: 13px;
+    image: url("{chevron}");
+    width: 19px;
+    height: 19px;
 }}
+QComboBox::down-arrow:disabled {{ image: none; }}
 QSpinBox {{ margin: 2px 5px; padding: 2px 28px 2px 6px; }}
 QSpinBox::up-button, QSpinBox::down-button {{
     subcontrol-origin: border;

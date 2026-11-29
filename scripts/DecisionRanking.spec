@@ -5,7 +5,11 @@ icon = root / "build" / "decision-ranking.ico"
 a = Analysis(
     [str(root / "scripts" / "windows_entry.py")],
     pathex=[str(root)],
-    datas=[(str(icon), "assets"), (str(root / "assets" / "material"), "assets/material")],
+    datas=[
+        (str(icon), "assets"),
+        (str(root / "assets" / "selector-chevron.svg"), "assets"),
+        (str(root / "assets" / "material"), "assets/material"),
+    ],
 )
 
 # Qt imports the unversioned ICU exports provided by Windows. Other tools on
