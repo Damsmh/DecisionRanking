@@ -28,7 +28,7 @@ class SplitPage(QWidget):
     save_requested = Signal()
     results_requested = Signal(bool)
 
-    def __init__(self, state: AppState, rail_width: int = 272, parent=None):
+    def __init__(self, state: AppState, parent=None):
         super().__init__(parent)
         self.state = state
         self.dirty = False
@@ -43,12 +43,13 @@ class SplitPage(QWidget):
 
         self.rail = QFrame()
         self.rail.setObjectName("Rail")
-        self.rail.setFixedWidth(rail_width)
+        self.rail.setFixedWidth(274)
         self.rail_v = QVBoxLayout(self.rail)
-        self.rail_v.setContentsMargins(11, 12, 11, 10)
-        self.rail_v.setSpacing(0)
+        self.rail_v.setContentsMargins(17, 18, 17, 16)
+        self.rail_v.setSpacing(6)
 
         self.main = QWidget()
+        self.main.setObjectName("Workspace")
         self.main_v = QVBoxLayout(self.main)
         self.main_v.setContentsMargins(0, 0, 0, 0)
         self.main_v.setSpacing(0)
@@ -60,7 +61,7 @@ class SplitPage(QWidget):
 
     def add_brand(self) -> None:
         self.rail_v.addWidget(Brand())
-        self.rail_v.addSpacing(10)
+        self.rail_v.addSpacing(18)
 
     def rail_caption(self, text: str) -> QLabel:
         label = QLabel(text)
@@ -70,8 +71,9 @@ class SplitPage(QWidget):
         return label
 
     def add_project_selector(self) -> None:
-        self.rail_caption("ПРОЕКТ")
+        caption = self.rail_caption("ПРОЕКТ")
         self.project_box = QComboBox()
+        caption.setBuddy(self.project_box)
         self.project_box.currentIndexChanged.connect(self._project_picked)
         self.rail_v.addWidget(self.project_box)
         self.rail_v.addSpacing(12)
@@ -120,6 +122,6 @@ class SplitPage(QWidget):
         bar = QFrame()
         bar.setObjectName("TopBar")
         layout = QHBoxLayout(bar)
-        layout.setContentsMargins(18, 10, 18, 10)
-        layout.setSpacing(10)
+        layout.setContentsMargins(24, 14, 24, 14)
+        layout.setSpacing(12)
         return bar, layout

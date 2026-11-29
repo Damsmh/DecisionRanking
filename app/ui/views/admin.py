@@ -2,11 +2,11 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QHeaderView, QHBoxLayout, QLabel, QMessageBox,
-    QPushButton, QTableWidget, QTableWidgetItem, QWidget,
+    QSizePolicy, QTableWidget, QTableWidgetItem, QWidget,
 )
 
 from ...core.models import Role
-from ..widgets import Card, FormDialog, StatCard, vbox
+from ..widgets import Card, FormDialog, StatCard, button, vbox
 from .base import SplitPage
 
 
@@ -21,11 +21,12 @@ class AdminPage(SplitPage):
         self.title = QLabel()
         self.title.setTextFormat(Qt.PlainText)
         self.title.setObjectName("PageTitle")
+        self.title.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         header.addWidget(self.title, 1)
-        new_project = QPushButton("Новый проект")
+        new_project = button("Новый проект", "add")
         new_project.clicked.connect(self._new_project)
         header.addWidget(new_project)
-        save = QPushButton("Сохранить проект")
+        save = button("Сохранить проект", "save")
         save.clicked.connect(self.save_requested.emit)
         header.addWidget(save)
         self.main_v.addWidget(bar)
@@ -59,10 +60,9 @@ class AdminPage(SplitPage):
         tables.addWidget(experts, 1)
         layout.addLayout(tables, 1)
 
-        self.open_expert = QPushButton("К вводу оценок")
-        self.open_expert.setProperty("role", "primary")
+        self.open_expert = button("К вводу оценок", "arrow_forward", role="primary")
         self.open_expert.clicked.connect(lambda: self.role_requested.emit(Role.EXPERT))
-        self.open_results = QPushButton("Открыть итоги")
+        self.open_results = button("Открыть итоги", "bar_chart")
         self.open_results.clicked.connect(lambda: self.results_requested.emit(False))
         actions = QHBoxLayout()
         actions.addStretch(1)
@@ -81,16 +81,16 @@ class AdminPage(SplitPage):
         table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         table.setAlternatingRowColors(True)
         table.verticalHeader().hide()
-        table.verticalHeader().setDefaultSectionSize(40)
+        table.verticalHeader().setDefaultSectionSize(46)
         table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
         card.add(table, 1)
 
         actions = QHBoxLayout()
-        add_button = QPushButton(add_label)
+        add_button = button(add_label, "add")
         add_button.clicked.connect(add)
         actions.addWidget(add_button, 1)
-        delete_button = QPushButton("Удалить")
+        delete_button = button("Удалить", "delete_outline")
         delete_button.setEnabled(False)
         table.itemSelectionChanged.connect(
             lambda: delete_button.setEnabled(bool(table.selectedItems()))
@@ -105,14 +105,15 @@ class AdminPage(SplitPage):
         self.sync_project_box()
         project = self.state.project
         self.title.setText(project.name)
+        self.title.setToolTip(project.name)
         if len(project.alternatives) < 2 or not project.experts:
             self.guide.setText("Для начала добавьте минимум две альтернативы и одного эксперта.")
         else:
             self.guide.setText("Перейдите к вводу оценок и примите ранжирование каждого эксперта.")
         strict = self.state.ranking_summary().points
         tied = self.state.ranking_summary(tied=True).points
-        self.strict_progress.update(f"{len(strict)} / {len(project.experts)}", "экспертов с оценкой")
-        self.tied_progress.update(f"{len(tied)} / {len(project.experts)}", "экспертов с оценкой")
+        self.strict_progress.set_value(f"{len(strict)} / {len(project.experts)}", "экспертов с оценкой")
+        self.tied_progress.set_value(f"{len(tied)} / {len(project.experts)}", "экспертов с оценкой")
         self.open_expert.setEnabled(len(project.alternatives) >= 2 and bool(project.experts))
         self._fill_table(self.alternatives, [(a.id, a.name) for a in project.alternatives])
         self._fill_table(self.experts, [
@@ -146,20 +147,20 @@ class AdminPage(SplitPage):
             self.reload()
 
     def _add_alternative(self):
-        dialog = FormDialog("Новая альтернатива", [("Название", "text", "")], self)
+        dialog = FormDialog("Новая альтернатива", [("Название", "")], self)
         if dialog.exec() and (name := dialog.value("Название")):
             self.state.add_alternative(name)
             self.reload()
 
     def _add_expert(self):
-        dialog = FormDialog("Новый эксперт", [("Имя", "text", ""), ("E-mail", "text", "")], self)
+        dialog = FormDialog("Новый эксперт", [("Имя", ""), ("E-mail", "")], self)
         if dialog.exec() and (name := dialog.value("Имя")):
             self.state.add_expert(name, dialog.value("E-mail"))
             self.reload()
 
     def _new_project(self):
         dialog = FormDialog(
-            "Новый проект", [("Название", "text", ""), ("Описание", "text", "")], self,
+            "Новый проект", [("Название", ""), ("Описание", "")], self,
         )
         if dialog.exec() and (name := dialog.value("Название")):
             self.state.add_project(name, description=dialog.value("Описание"))

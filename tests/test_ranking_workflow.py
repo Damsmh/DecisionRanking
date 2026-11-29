@@ -68,7 +68,7 @@ class RankingWorkflowTest(unittest.TestCase):
             analyst.method_tabs.setCurrentWidget(analyst.strict)
             self.assertIn("0,750", analyst.strict.status.text())
 
-            analyst.footer.accounts.buttons[Role.ADMIN].click()
+            analyst.footer.buttons[Role.ADMIN].click()
             self.assertEqual(window.admin.experts.item(0, 1).text(), "2 / 2")
             with patch.object(store, "DEFAULT_PATH", path), patch(
                 "app.ui.main_window.QMessageBox.information"

@@ -4,11 +4,11 @@ from itertools import groupby
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView, QHeaderView, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
-    QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QWidget,
+    QSpinBox, QTableWidget, QTableWidgetItem, QWidget,
 )
 
 from ...core.ranking import is_complete_grouping, is_complete_order, points_for_groups
-from ..widgets import Card, vbox
+from ..widgets import Card, button, vbox
 
 STRICT_RANKING_TITLE = "Без связанных рангов"
 TIED_RANKING_TITLE = "Со связанными рангами"
@@ -27,8 +27,8 @@ class OrderInput(QWidget):
         layout.addWidget(self.order, 1)
 
         controls = QHBoxLayout()
-        self.up = QPushButton("↑  Выше")
-        self.down = QPushButton("↓  Ниже")
+        self.up = button("Выше", "arrow_upward")
+        self.down = button("Ниже", "arrow_downward")
         self.up.clicked.connect(lambda: self._move(-1))
         self.down.clicked.connect(lambda: self._move(1))
         self.order.currentRowChanged.connect(self._update_moves)
@@ -109,6 +109,7 @@ class GroupInput(QWidget):
                 next_group += 1
                 saved_order[key] = next_group
             spin = QSpinBox()
+            spin.setAlignment(Qt.AlignCenter)
             spin.setRange(1, len(alternatives))
             spin.setValue(saved_order[key])
             spin.setAccessibleName(f"Группа для «{name}»")
@@ -171,14 +172,13 @@ class RankingEditor(QWidget):
 
         actions = QHBoxLayout()
         actions.addStretch(1)
-        self.save = QPushButton("Сохранить проект")
+        self.save = button("Сохранить проект", "save")
         self.save.clicked.connect(self.save_requested.emit)
         actions.addWidget(self.save)
-        self.results = QPushButton("Смотреть итоги")
+        self.results = button("Смотреть итоги", "bar_chart")
         self.results.clicked.connect(lambda: self.results_requested.emit(self.tied))
         actions.addWidget(self.results)
-        self.confirm = QPushButton("Принять ранжирование")
-        self.confirm.setProperty("role", "primary")
+        self.confirm = button("Принять ранжирование", role="primary")
         self.confirm.clicked.connect(self._accept)
         actions.addWidget(self.confirm)
         layout.addLayout(actions)
@@ -310,7 +310,7 @@ def _table(headers, stretch_column):
     table.setSelectionBehavior(QAbstractItemView.SelectRows)
     table.setAlternatingRowColors(True)
     table.verticalHeader().hide()
-    table.verticalHeader().setDefaultSectionSize(44)
+    table.verticalHeader().setDefaultSectionSize(46)
     header = table.horizontalHeader()
     header.setSectionResizeMode(QHeaderView.ResizeToContents)
     header.setMinimumSectionSize(70)

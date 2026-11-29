@@ -20,6 +20,7 @@ from . import theme
 from .views.admin import AdminPage
 from .views.analyst import AnalystPage
 from .views.expert import ExpertPage
+from .widgets import fade_in, refresh_icons
 
 
 class MainWindow(QMainWindow):
@@ -29,8 +30,8 @@ class MainWindow(QMainWindow):
         self.role = Role.ADMIN
 
         self.setWindowTitle("DecisionRanking")
-        self.resize(1320, 860)
-        self.setMinimumSize(1120, 700)
+        self.resize(1440, 900)
+        self.setMinimumSize(1050, 650)
 
         root = QWidget()
         root.setObjectName("Root")
@@ -77,7 +78,9 @@ class MainWindow(QMainWindow):
         page.set_active_role(role)
         if page.dirty or force:
             page.reload()
-        self.stack.setCurrentWidget(page)
+        if self.stack.currentWidget() is not page:
+            self.stack.setCurrentWidget(page)
+            fade_in(page.main)
 
     def switch_project(self, index: int) -> None:
         self.state.select(index)
@@ -114,3 +117,4 @@ class MainWindow(QMainWindow):
         dark = theme.is_dark()
         for page in self.pages.values():
             page.set_dark(dark)
+        refresh_icons(self)

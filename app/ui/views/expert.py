@@ -1,7 +1,8 @@
 """Ввод ранжирований для выбранного эксперта."""
-from PySide6.QtWidgets import QComboBox, QLabel, QTabWidget
+from PySide6.QtWidgets import QComboBox, QLabel
 
 from ...core.models import Role
+from ..widgets import AnimatedTabs
 from .base import SplitPage
 from .ranking import RankingEditor, STRICT_RANKING_TITLE, TIED_RANKING_TITLE
 
@@ -24,7 +25,7 @@ class ExpertPage(SplitPage):
         header.addWidget(title, 1)
         self.main_v.addWidget(bar)
 
-        self.method_tabs = QTabWidget()
+        self.method_tabs = AnimatedTabs()
         self.strict = RankingEditor(state)
         self.tied = RankingEditor(state, tied=True)
         self.method_tabs.addTab(self.strict, STRICT_RANKING_TITLE)
