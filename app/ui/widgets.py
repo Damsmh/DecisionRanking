@@ -161,7 +161,7 @@ class Brand(QWidget):
         titles.setSpacing(0)
         title = QLabel("DecisionRanking")
         title.setObjectName("BrandTitle")
-        sub = QLabel("ранжирование · парные сравнения")
+        sub = QLabel("Экспертное ранжирование")
         sub.setObjectName("BrandSub")
         titles.addWidget(title)
         titles.addWidget(sub)

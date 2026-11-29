@@ -10,7 +10,6 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QStackedWidget,
-    QTabWidget,
     QWidget,
 )
 
@@ -21,7 +20,6 @@ from . import theme
 from .views.admin import AdminPage
 from .views.analyst import AnalystPage
 from .views.expert import ExpertPage
-from .views.lab3 import LabPage
 
 
 class MainWindow(QMainWindow):
@@ -42,12 +40,7 @@ class MainWindow(QMainWindow):
         layout.setSpacing(0)
 
         self.stack = QStackedWidget()
-        sections = QTabWidget()
-        sections.addTab(self.stack, "Экспертная оценка")
-        self.lab = LabPage(state, self.save_data)
-        sections.addTab(self.lab, "Многокритериальный выбор · ЛР № 3")
-        sections.currentChanged.connect(lambda index: self.lab.refresh_structure() if index == 1 else None)
-        layout.addWidget(sections)
+        layout.addWidget(self.stack)
 
         self.admin = AdminPage(state)
         self.expert = ExpertPage(state)
@@ -82,16 +75,16 @@ class MainWindow(QMainWindow):
         page = self.pages[role]
         self.role = role
         page.set_active_role(role)
-        if page.dirty or force or self.stack.currentWidget() is not page:
+        if page.dirty or force:
             page.reload()
         self.stack.setCurrentWidget(page)
 
     def switch_project(self, index: int) -> None:
         self.state.select(index)
 
-    def show_results(self) -> None:
-        self.switch_role(Role.ANALYST, force=True)
-        self.analyst.show_tab(0)
+    def show_results(self, tied: bool = False) -> None:
+        self.switch_role(Role.ANALYST)
+        self.analyst.show_method(tied)
 
     # ------------------------------------------------------------- данные
 
@@ -121,4 +114,3 @@ class MainWindow(QMainWindow):
         dark = theme.is_dark()
         for page in self.pages.values():
             page.set_dark(dark)
-            page.reload()
