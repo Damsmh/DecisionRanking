@@ -50,15 +50,15 @@ python -m venv .venv
 
 ### Настройка проекта администратором
 
-![Проект выбора фильма со списками альтернатив и экспертов](docs/screenshots/admin-project.png)
+![Экран администратора с раскрытым списком проектов](docs/screenshots/admin-project-selector.png)
 
 ### Ввод порядка без связанных рангов
 
-![Экран эксперта со списком фильмов от лучшего к худшему](docs/screenshots/expert-ranking.png)
+![Экран ранжирования с раскрытым списком экспертов](docs/screenshots/expert-ranking-selector.png)
 
 ### Итоговый рейтинг у аналитика
 
-![Итоговые места, оценки экспертов и коэффициент конкордации](docs/screenshots/ranking-results.png)
+![Итоговые места, оценки экспертов и коэффициент конкордации](docs/screenshots/ranking-results-light.png)
 
 ### Итоговый рейтинг в тёмной теме
 
