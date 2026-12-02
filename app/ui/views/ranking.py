@@ -11,17 +11,190 @@ STRICT_RANKING_TITLE = "Без связанных рангов"
 TIED_RANKING_TITLE = "Со связанными рангами"
 
 
-def strict_ranking_placeholder():
-    page = QWidget()
-    layout = vbox(page, (24, 16, 24, 24))
-    card = Card("Ранжирование без связанных рангов")
-    status = QLabel("Метод в разработке.")
-    status.setObjectName("Muted")
-    card.add(status)
-    layout.addWidget(card)
-    layout.addStretch(1)
-    return page
+class StrictRankingEditor(QWidget):
+    save_requested = Signal()
+    results_requested = Signal()
+    accepted = Signal()
 
+    def __init__(self, state):
+        super().__init__()
+        self.state = state
+        self.expert_id = None
+        layout = vbox(self, (24, 16, 24, 24), 14)
+
+        self.input = RankInput()
+        card = Card("Ранги альтернатив (без связей)")
+        hint = QLabel(
+            "Введите целый числовой ранг каждой альтернативы. Больший ранг означает большее предпочтение. "
+            "Запрещено ставить одинаковые оценки!"
+        )
+        hint.setObjectName("Muted")
+        hint.setWordWrap(True)
+        card.add(hint)
+        card.add(self.input, 1)
+        self.input.changed.connect(self._mark_pending)
+        layout.addWidget(card, 1)
+
+        self.status = QLabel()
+        self.status.setObjectName("Hint")
+        self.status.setWordWrap(True)
+        layout.addWidget(self.status)
+
+        actions = QHBoxLayout()
+        actions.addStretch(1)
+        self.save = button("Сохранить проект", "save")
+        self.save.clicked.connect(self.save_requested.emit)
+        actions.addWidget(self.save)
+        self.results = button("Смотреть итоги", "bar_chart")
+        self.results.clicked.connect(self.results_requested.emit)
+        actions.addWidget(self.results)
+        self.confirm = button("Принять ранжирование", role="primary")
+        self.confirm.clicked.connect(self._accept)
+        actions.addWidget(self.confirm)
+        layout.addLayout(actions)
+
+    def reload(self, expert_id):
+        self.expert_id = expert_id
+        alternatives = {a.id: a.name for a in self.state.project.alternatives}
+        saved = self.state.saved_strict_ranks(expert_id)
+        self.input.reload(alternatives, saved)
+        ready = expert_id is not None and len(alternatives) >= 2
+        self.input.setEnabled(ready)
+        self.confirm.setEnabled(ready)
+        if not ready:
+            self._set_status("Добавьте в проект минимум две альтернативы и одного эксперта.")
+        elif self.state.saved_strict_ranks(expert_id):
+            self._show_accepted()
+        else:
+            self._mark_pending()
+
+    def _set_status(self, text, accepted=False):
+        self.status.setText(text)
+        self.results.setEnabled(accepted)
+        self.save.setEnabled(accepted)
+
+    def _mark_pending(self):
+        self._set_status("Примите ранжирование, чтобы оно появилось в итогах.")
+
+    def _show_accepted(self):
+        self._set_status("Ранжирование принято. Итоги обновлены.", accepted=True)
+
+    def _accept(self):
+        values = self.input.value()
+        non_zero = [v for v in values.values() if v > 0]
+
+        if len(non_zero) != len(values):
+            self._set_status("Ошибка: Заполните все поля!")
+            return
+        if any(v % 1 != 0 for v in non_zero):
+            self._set_status("Ошибка: В этом режиме можно ставить только целые числа!")
+            return
+        if len(set(non_zero)) != len(non_zero):
+            self._set_status("Ошибка: В этом режиме нельзя ставить одинаковые оценки!")
+            return
+
+        try:
+            self.state.set_strict_ranking(self.expert_id, values)
+        except ValueError as error:
+            self._set_status(str(error))
+            return
+
+        self._show_accepted()
+        self.accepted.emit()
+
+class StrictRankingResults(QWidget):
+    def __init__(self, state):
+        super().__init__()
+        self.state = state
+        layout = vbox(self, (24, 16, 24, 24), 14)
+
+        self.leader = QLabel()
+        self.leader.setTextFormat(Qt.PlainText)
+        self.leader.setObjectName("ResultLeader")
+        self.leader.setWordWrap(True)
+        self.status = QLabel()
+        self.status.setObjectName("Muted")
+        self.status.setWordWrap(True)
+        overview = Card()
+        overview.add(self.leader)
+        overview.add(self.status)
+        self.details = QLabel()
+        self.details.setTextFormat(Qt.PlainText)
+        self.details.setObjectName("Muted")
+        self.details.setWordWrap(True)
+        overview.add(self.details)
+        layout.addWidget(overview)
+
+        self.table = _table((), stretch_column=1)
+        self.table.setAccessibleName("Итоговые места и ранги экспертов (без связей)")
+        table_card = Card("Сводная таблица", margins=(0, 0, 0, 0))
+        table_card.add(self.table, 1)
+        layout.addWidget(table_card, 1)
+
+    def reload(self):
+        project = self.state.project
+        ballots = self.state.strict_ballots()
+        summary = self.state.strict_ranking_summary(ballots)
+        self._show_overview(project, summary)
+
+        headers = [
+            "Ранг", "Альтернатива", *(e.name for e in project.experts),
+            "Сумма рангов", "Результ. ранг", "rᵢ − r̄", "(rᵢ − r̄)²",
+        ]
+        self.table.setColumnCount(len(headers))
+        self.table.setHorizontalHeaderLabels(headers)
+        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+
+        # ВАЖНО: Устанавливаем количество строк всегда, даже если summary = None
+        self.table.setRowCount(len(project.alternatives))
+
+        for row, alternative in enumerate(project.alternatives):
+            points = [_number(ballots.get(e.id, {}).get(alternative.id)) for e in project.experts]
+
+            place = "—"
+            statistics = ["—"] * 4
+
+            if summary:
+                place = str(summary.places[row])
+                statistics = [
+                    _number(summary.r_i[row]),
+                    _fixed(summary.rr_i[row], 2),
+                    _number(summary.r_i[row] - summary.r_mean),
+                    _number((summary.r_i[row] - summary.r_mean) ** 2),
+                ]
+
+            values = [place, alternative.name, *points, *statistics]
+            self._fill_row(row, values)
+
+    def _fill_row(self, row, values):
+        for column, value in enumerate(values):
+            self.table.setItem(row, column, _item(value, center=column != 1))
+
+    def _show_overview(self, project, summary):
+        self.details.setVisible(summary is not None)
+        if summary is None:
+            self.leader.setText("Ожидаются оценки")
+            self.status.setText("Примите ранжирование хотя бы одного эксперта, чтобы увидеть итог.")
+            return
+
+        leaders = [a.name for a, place in zip(project.alternatives, summary.places) if place == 1]
+        label = "Первое место" if len(leaders) == 1 else "Разделили первое место"
+        self.leader.setText(f"{label} · {', '.join(leaders)}")
+
+        text = f"Принято оценок: {summary.d} из {len(project.experts)}"
+        if summary.W is not None:
+            text += f"   ·   W = {_fixed(summary.W, 6)}"
+            text += f"   ·   χ² = {_fixed(summary.chi_square, 5)}"
+        elif summary.d < 2:
+            text += "   ·   Для W нужны оценки двух экспертов"
+        else:
+            text += "   ·   W и χ² не определены при нулевом знаменателе"
+        self.status.setText(text)
+
+        self.details.setText(
+            f"m = {summary.m}   ·   d = {summary.d}   ·   Σrᵢ = {_number(sum(summary.r_i))}"
+            f"   ·   r̄ = {_number(summary.r_mean)}   ·   S = {_number(summary.S)}"
+        )
 
 class RankInput(QWidget):
     changed = Signal()
@@ -262,7 +435,7 @@ def _item(value, center=False):
 
 
 def _number(value):
-    return "—" if value is None else f"{value:.12g}".replace(".", ",")
+    return "—" if value is None else f"{value:.3g}".replace(".", ",")
 
 
 def _fixed(value, digits):

@@ -6,10 +6,9 @@ from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
 
 def summarize(r_is: list[list[int]]) -> StrictRankingSummary:
-    """Вход и результат простого ранжирования из раздела А задания 3.
+    """Раздел А задания 3. Строка i — фильм, столбец s — эксперт.
 
-    r_is[i][s] — ранг фильма i у эксперта s. Строки идут в порядке
-    фильмов, столбцы — в порядке экспертов. Каждый столбец содержит все
+    r_is[i][s] — ранг фильма i у эксперта s. Каждый столбец содержит все
     целые ранги от 1 до m ровно по одному разу, где m — число фильмов.
     Ранг m получает самый предпочтительный фильм. d — число экспертов.
 
@@ -19,8 +18,56 @@ def summarize(r_is: list[list[int]]) -> StrictRankingSummary:
     Для согласованности нужны r_mean = Σ_i r_i / m и S = Σ_i (r_i - r_mean)².
     W = 12S / (d²(m³ - m)), χ² = d(m - 1)W, df = m - 1.
     """
-    raise NotImplementedError("Ранжирование без связанных рангов")
+    m = len(r_is)
+    if m < 2 or not r_is[0]:
+        raise ValueError("Нужны ранги хотя бы двух альтернатив от одного эксперта.")
+    d = len(r_is[0])
 
+    for row in r_is:
+        if len(row) != d or not all(is_valid_rank(rank, m) for rank in row):
+            raise ValueError("Нужна полная таблица рангов от 1 до числа альтернатив.")
+
+    for expert_ranks in zip(*r_is):
+        if len(set(expert_ranks)) != m:
+            raise ValueError("В режиме без связанных рангов оценки эксперта должны быть уникальными.")
+
+    r_i = [sum(row) for row in r_is]
+    r_total = sum(r_i)
+
+    rr_i_rounded = [
+        (Decimal(str(rank)) / Decimal(str(r_total))).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP,
+        )
+        for rank in r_i
+    ]
+
+    places = _places_from_displayed_ranks(r_i, rr_i_rounded)
+
+    r_mean = r_total / m
+    deviations = [rank - r_mean for rank in r_i]
+    squared_deviations = [dev ** 2 for dev in deviations]
+    S = sum(squared_deviations)
+
+    W = None
+    chi_square = None
+    if d >= 2:
+        denominator = (d ** 2) * (m ** 3 - m)
+        if denominator != 0:
+            W = 12 * S / denominator
+            chi_square = d * (m - 1) * W
+
+    return StrictRankingSummary(
+        r_i=r_i,
+        rr_i=[float(r) for r in rr_i_rounded],
+        places=places,
+        r_mean=r_mean,
+        S=S,
+        W=W,
+        chi_square=chi_square,
+        df=m - 1,
+        d=d,
+        m=m
+    )
 
 @dataclass(frozen=True)
 class StrictRankingSummary:
@@ -32,6 +79,8 @@ class StrictRankingSummary:
     W: float | None
     chi_square: float | None
     df: int
+    d: int
+    m: int
 
 
 @dataclass(frozen=True)

@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from PySide6.QtCore import QObject, Signal
 
 from ..core.models import Alternative, Dataset, Expert, MatrixKind, PairwiseMatrix, Project
-from ..core.ranking import TiedRankingSummary, is_valid_rank, summarize_with_ties
+from ..core.ranking import TiedRankingSummary, StrictRankingSummary, is_valid_rank, summarize_with_ties, summarize
 
 
 class AppState(QObject):
@@ -153,6 +153,63 @@ class AppState(QObject):
         return len(ids) >= 2 and ranks.keys() == ids and all(
             is_valid_rank(rank, len(ids)) for rank in ranks.values()
         )
+
+    def set_strict_ranking(self, expert_id: str, ranks: dict[str, int]) -> None:
+        if not any(expert.id == expert_id for expert in self.project.experts):
+            raise ValueError("Выберите эксперта для ввода оценки.")
+
+        if not self._is_complete_strict_ballot(ranks):
+            raise ValueError("Заполните все целые ранги от 1 до числа альтернатив (без повторов).")
+
+        self.dataset.rankings[expert_id] = ranks.copy()
+        self.changed.emit()
+
+    def saved_strict_ranks(self, expert_id: str | None) -> dict[str, int]:
+        if expert_id is None:
+            return {}
+        dataset = self.dataset
+        ranks = dataset.rankings.get(expert_id, {})
+
+        ids = {alternative.id for alternative in self.project.alternatives}
+        if isinstance(ranks, dict) and ranks.keys() == ids:
+            return ranks.copy()
+        return {}
+
+    def strict_ballots(self) -> dict[str, dict[str, int]]:
+        ballots = {}
+        for expert in self.project.experts:
+            ranks = self.saved_strict_ranks(expert.id)
+            if self._is_complete_strict_ballot(ranks):
+                ballots[expert.id] = ranks
+        return ballots
+
+    def strict_ranking_summary(
+            self, ballots: dict[str, dict[str, int]]
+    ) -> StrictRankingSummary | None:
+        if not ballots:
+            return None
+
+        active_experts = [e for e in self.project.experts if e.id in ballots]
+
+        r_is = [
+            [ballots[e.id][alternative.id] for e in active_experts]
+            for alternative in self.project.alternatives
+        ]
+        return summarize(r_is)
+
+    def _is_complete_strict_ballot(self, ranks: dict[str, int]) -> bool:
+        ids = {alternative.id for alternative in self.project.alternatives}
+        if len(ids) < 2 or ranks.keys() != ids:
+            return False
+
+        values = list(ranks.values())
+        if not all(type(v) in (int, float) and v % 1 == 0 for v in values):
+            return False
+
+        if len(set(values)) != len(values):
+            return False
+
+        return sorted(values) == list(range(1, len(ids) + 1))
 
     def _next_id(self, prefix: str) -> str:
         used = {entry.id for entry in (

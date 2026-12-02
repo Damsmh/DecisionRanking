@@ -62,7 +62,9 @@ class RankingWorkflowTest(unittest.TestCase):
             expert.tied.input.inputs[a].setValue(3)
             self.assertFalse(expert.tied.results.isEnabled())
 
-            self._check_placeholder(expert.method_tabs)
+            expert.method_tabs.setCurrentIndex(1)
+            self.assertEqual(expert.method_tabs.tabText(1), "Без связанных рангов")
+            self.assertTrue(any(b.text() == "Принять ранжирование" for b in expert.method_tabs.currentWidget().findChildren(QPushButton)))
             expert.method_tabs.setCurrentWidget(expert.tied)
             expert.experts.setCurrentIndex(1)
             for key, rank in zip((a, b, c), (3, 2, 1)):
@@ -79,7 +81,10 @@ class RankingWorkflowTest(unittest.TestCase):
             self.assertEqual(analyst.tied.table.item(0, 2).text(), "2,5")
             self.assertEqual(analyst.tied.table.item(5, 2).text(), "6")
             self.assertEqual(analyst.tied.table.item(5, 3).text(), "0")
-            self._check_placeholder(analyst.method_tabs)
+
+            analyst.method_tabs.setCurrentIndex(1)
+            self.assertEqual(analyst.method_tabs.tabText(1), "Без связанных рангов")
+            self.assertTrue(analyst.method_tabs.currentWidget().findChildren(QLabel))
 
             analyst.footer.buttons[Role.ADMIN].click()
             self.assertEqual(window.admin.experts.item(0, 1).text(), "Принята")
@@ -107,12 +112,6 @@ class RankingWorkflowTest(unittest.TestCase):
         self.assertEqual(state.tied_ballots(), {expert_id: {a: 2, b: 2}})
         state.remove_expert(expert_id)
         self.assertEqual(state.dataset.tied_ranks, {})
-
-    def _check_placeholder(self, tabs):
-        tabs.setCurrentIndex(1)
-        self.assertEqual(tabs.tabText(1), "Без связанных рангов")
-        self.assertIn("Метод в разработке.", [label.text() for label in tabs.currentWidget().findChildren(QLabel)])
-        self.assertFalse(tabs.currentWidget().findChildren(QPushButton))
 
     @staticmethod
     def _button(page, name):
