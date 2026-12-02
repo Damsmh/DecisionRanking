@@ -8,6 +8,7 @@ from unittest.mock import patch
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTabWidget
+from PySide6.QtTest import QTest
 
 from app.core.models import Role
 from app.services import store
@@ -49,7 +50,11 @@ class RankingWorkflowTest(unittest.TestCase):
             self.assertEqual(expert.method_tabs.tabText(0), "Со связанными рангами")
             expert.tied.confirm.click()
             self.assertEqual(state.dataset.tied_ranks, {})
-            for key, rank in zip((a, b, c), (2.5, 2.5, 1)):
+            input_a = expert.tied.input.inputs[a]
+            input_a.selectAll()
+            QTest.keyClicks(input_a, "2,5")
+            input_a.interpretText()
+            for key, rank in zip((b, c), (2.5, 1)):
                 expert.tied.input.inputs[key].setValue(rank)
             expert.tied.confirm.click()
             self.assertEqual(state.dataset.tied_ranks[first], {a: 2.5, b: 2.5, c: 1})
@@ -70,6 +75,8 @@ class RankingWorkflowTest(unittest.TestCase):
             self.assertIn("W с поправкой = 0,928571", analyst.tied.status.text())
             self.assertIn("χ² = 3,71429", analyst.tied.status.text())
             self.assertEqual(analyst.tied.table.item(0, 2).text(), "2,5")
+            self.assertEqual(analyst.tied.table.item(5, 2).text(), "6")
+            self.assertEqual(analyst.tied.table.item(5, 3).text(), "0")
             self._check_placeholder(analyst.method_tabs)
 
             analyst.footer.buttons[Role.ADMIN].click()

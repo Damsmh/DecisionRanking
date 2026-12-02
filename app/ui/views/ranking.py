@@ -180,7 +180,14 @@ class RankingResults(QWidget):
         self.table.setColumnCount(len(headers))
         self.table.setHorizontalHeaderLabels(headers)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
-        self.table.setRowCount(len(project.alternatives))
+        correction_rows = []
+        if summary:
+            correction_rows = [
+                ("Hₛ — число групп", [str(count) for count in summary.H_s]),
+                ("hₖ — размеры групп", [", ".join(map(str, sizes)) or "—" for sizes in summary.h_k]),
+                ("Tₛ — поправка", [str(correction) for correction in summary.T_s]),
+            ]
+        self.table.setRowCount(len(project.alternatives) + len(correction_rows))
         # Строки идут в порядке проекта, как в исходной таблице задания.
         for row, alternative in enumerate(project.alternatives):
             points = [_number(ballots.get(e.id, {}).get(alternative.id)) for e in project.experts]
@@ -193,8 +200,16 @@ class RankingResults(QWidget):
                     _number(summary.deviations[row]), _number(summary.squared_deviations[row]),
                 ]
             values = [place, alternative.name, *points, *statistics]
-            for column, value in enumerate(values):
-                self.table.setItem(row, column, _item(value, center=column != 1))
+            self._fill_row(row, values)
+
+        for row, (label, values) in enumerate(correction_rows, start=len(project.alternatives)):
+            by_expert = dict(zip(ballots, values))
+            cells = ["", label, *(by_expert.get(e.id, "—") for e in project.experts)]
+            self._fill_row(row, cells + [""] * 4)
+
+    def _fill_row(self, row, values):
+        for column, value in enumerate(values):
+            self.table.setItem(row, column, _item(value, center=column != 1))
 
     def _show_overview(self, project, summary):
         self.details.setVisible(summary is not None)
@@ -249,7 +264,7 @@ def _item(value, center=False):
 
 
 def _number(value):
-    return "—" if value is None else f"{value:.8g}".replace(".", ",")
+    return "—" if value is None else f"{value:.12g}".replace(".", ",")
 
 
 def _fixed(value, digits):
