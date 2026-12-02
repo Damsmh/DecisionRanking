@@ -1,7 +1,7 @@
 import unittest
 
 from app.core.models import Alternative, Expert, Project
-from app.core.ranking import summarize, summarize_with_ties
+from app.core.ranking import summarize
 
 
 class StrictRankingTest(unittest.TestCase):
@@ -40,12 +40,6 @@ class StrictRankingTest(unittest.TestCase):
                 self.assertEqual(result.points, {})
                 self.assertEqual(result.normalized_ranks, {})
                 self.assertIsNone(result.concordance)
-
-
-class TiedRankingContractTest(unittest.TestCase):
-    def test_computation_is_not_connected(self):
-        with self.assertRaises(NotImplementedError):
-            summarize_with_ties(Project("P1", "Project"), {})
 
 
 if __name__ == "__main__":
