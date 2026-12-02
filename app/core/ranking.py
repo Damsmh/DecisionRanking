@@ -17,7 +17,7 @@ def summarize(r_is: list[list[int]]) -> StrictRankingSummary:
     и места. В таблице А места идут подряд по убыванию долей, округлённых
     до двух знаков. Одинаковые округлённые доли дают одинаковое место.
     Для согласованности нужны r_mean = Σ_i r_i / m и S = Σ_i (r_i - r_mean)².
-    W = 12S / (d²(m³ - m)) по (7.7), χ² = d(m - 1)W, df = m - 1.
+    W = 12S / (d²(m³ - m)), χ² = d(m - 1)W, df = m - 1.
     """
     raise NotImplementedError("Ранжирование без связанных рангов")
 
@@ -88,7 +88,7 @@ def summarize_with_ties(r_is: list[list[float]]) -> TiedRankingSummary:
 
     h_k = [_tie_group_sizes(expert_ranks) for expert_ranks in zip(*r_is)]
     H_s = [len(groups) for groups in h_k]
-    # Формула (7.9). Поправка считается отдельно для каждого столбца.
+    # Поправка считается отдельно для каждого столбца с рангами эксперта.
     T_s = [sum(h ** 3 - h for h in groups) for groups in h_k]
     T_total = sum(T_s)
     W, W_excel, chi_square = _agreement_statistics(m, d, S, T_total)
@@ -130,12 +130,12 @@ def _agreement_statistics(
         return None, None, None
 
     base = d ** 2 * (m ** 3 - m)
-    denominator = base - d * T_total  # Формула (7.8).
+    denominator = base - d * T_total
     if not denominator:
         return None, None, None
 
     W = 12 * S / denominator
     # Пример Excel ссылается на пустую E16 вместо суммы T_s в E17.
     W_excel = 12 * S / base
-    chi_square = d * (m - 1) * W  # Формула (7.10) после сокращения.
+    chi_square = d * (m - 1) * W
     return W, W_excel, chi_square

@@ -208,10 +208,10 @@ class RankingResults(QWidget):
         self.leader.setText(f"{label} · {', '.join(leaders)}")
         text = f"Принято оценок: {summary.d} из {len(project.experts)}"
         if summary.W is not None:
-            text += f"   ·   W (7.8) = {_fixed(summary.W, 6)}"
+            text += f"   ·   W с поправкой = {_fixed(summary.W, 6)}"
             text += f"   ·   χ² = {_fixed(summary.chi_square, 5)}"
             if summary.T_total:
-                text += f"   ·   W без поправки, как в Excel = {_fixed(summary.W_excel, 6)}"
+                text += f"   ·   W без поправки = {_fixed(summary.W_excel, 6)}"
         elif summary.d < 2:
             text += "   ·   Для W нужны оценки двух экспертов"
         else:

@@ -67,7 +67,7 @@ class RankingWorkflowTest(unittest.TestCase):
             analyst = window.analyst
             self.assertEqual(window.role, Role.ANALYST)
             self.assertIs(analyst.method_tabs.currentWidget(), analyst.tied)
-            self.assertIn("W (7.8) = 0,928571", analyst.tied.status.text())
+            self.assertIn("W с поправкой = 0,928571", analyst.tied.status.text())
             self.assertIn("χ² = 3,71429", analyst.tied.status.text())
             self.assertEqual(analyst.tied.table.item(0, 2).text(), "2,5")
             self._check_placeholder(analyst.method_tabs)
