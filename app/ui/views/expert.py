@@ -4,7 +4,7 @@ from PySide6.QtWidgets import QComboBox, QLabel
 from ...core.models import Role
 from ..widgets import AnimatedTabs
 from .base import SplitPage
-from .ranking import RankingEditor, STRICT_RANKING_TITLE, TIED_RANKING_TITLE, tied_ranking_placeholder
+from .ranking import RankingEditor, STRICT_RANKING_TITLE, TIED_RANKING_TITLE, strict_ranking_placeholder
 
 
 class ExpertPage(SplitPage):
@@ -27,13 +27,13 @@ class ExpertPage(SplitPage):
         self.main_v.addWidget(bar)
 
         self.method_tabs = AnimatedTabs()
-        self.strict = RankingEditor(state)
-        self.method_tabs.addTab(self.strict, STRICT_RANKING_TITLE)
-        self.method_tabs.addTab(tied_ranking_placeholder(), TIED_RANKING_TITLE)
+        self.tied = RankingEditor(state)
+        self.method_tabs.addTab(self.tied, TIED_RANKING_TITLE)
+        self.method_tabs.addTab(strict_ranking_placeholder(), STRICT_RANKING_TITLE)
         self.main_v.addWidget(self.method_tabs, 1)
-        self.strict.save_requested.connect(self.save_requested.emit)
-        self.strict.results_requested.connect(self.results_requested.emit)
-        self.strict.accepted.connect(self._ballot_accepted)
+        self.tied.save_requested.connect(self.save_requested.emit)
+        self.tied.results_requested.connect(self.results_requested.emit)
+        self.tied.accepted.connect(self._ballot_accepted)
         self.reload()
 
     def reload(self):
@@ -54,7 +54,7 @@ class ExpertPage(SplitPage):
 
     def _load_ballots(self):
         expert_id = self.experts.currentData()
-        self.strict.reload(expert_id)
+        self.tied.reload(expert_id)
 
     def _ballot_accepted(self):
         # После принятия оценки текущий редактор уже актуален.

@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
 from ...core.models import Role
 from ..widgets import Card, FormDialog, StatCard, button, vbox
 from .base import SplitPage
+from .ranking import TIED_RANKING_TITLE
 
 
 class AdminPage(SplitPage):
@@ -38,8 +39,8 @@ class AdminPage(SplitPage):
         self.guide.setWordWrap(True)
         layout.addWidget(self.guide)
 
-        self.strict_progress = StatCard("Без связанных рангов")
-        layout.addWidget(self.strict_progress)
+        self.tied_progress = StatCard(TIED_RANKING_TITLE)
+        layout.addWidget(self.tied_progress)
 
         tables = QHBoxLayout()
         tables.setSpacing(14)
@@ -105,12 +106,12 @@ class AdminPage(SplitPage):
             self.guide.setText("Для начала добавьте минимум две альтернативы и одного эксперта.")
         else:
             self.guide.setText("Перейдите к вводу оценок и примите ранжирование каждого эксперта.")
-        strict = self.state.ranking_summary().points
-        self.strict_progress.set_value(f"{len(strict)} / {len(project.experts)}", "экспертов с оценкой")
+        ballots = self.state.tied_ballots()
+        self.tied_progress.set_value(f"{len(ballots)} / {len(project.experts)}", "экспертов с оценкой")
         self.open_expert.setEnabled(len(project.alternatives) >= 2 and bool(project.experts))
         self._fill_table(self.alternatives, [(a.id, a.name) for a in project.alternatives])
         self._fill_table(self.experts, [
-            (e.id, e.name, "Принята" if e.id in strict else "Ожидается")
+            (e.id, e.name, "Принята" if e.id in ballots else "Ожидается")
             for e in project.experts
         ])
 

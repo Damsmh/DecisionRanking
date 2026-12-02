@@ -1,32 +1,37 @@
 """Расчёты для методов простого ранжирования."""
+from __future__ import annotations
+
 from collections import Counter
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
 
-from .models import Project
+def summarize(r_is: list[list[int]]) -> StrictRankingSummary:
+    """Вход и результат простого ранжирования из раздела А задания 3.
+
+    r_is[i][s] — ранг фильма i у эксперта s. Строки идут в порядке
+    фильмов, столбцы — в порядке экспертов. Каждый столбец содержит все
+    целые ранги от 1 до m ровно по одному разу, где m — число фильмов.
+    Ранг m получает самый предпочтительный фильм. d — число экспертов.
+
+    Результат в порядке строк: суммы r_i = Σ_s r_is, доли rr_i = r_i / Σ_i r_i
+    и места. В таблице А места идут подряд по убыванию долей, округлённых
+    до двух знаков. Одинаковые округлённые доли дают одинаковое место.
+    Для согласованности нужны r_mean = Σ_i r_i / m и S = Σ_i (r_i - r_mean)².
+    W = 12S / (d²(m³ - m)) по (7.7), χ² = d(m - 1)W, df = m - 1.
+    """
+    raise NotImplementedError("Ранжирование без связанных рангов")
 
 
 @dataclass(frozen=True)
-class RankingSummary:
-    points: dict[str, dict[str, float]]
-    totals: dict[str, float]
-    concordance: float | None
-    normalized_ranks: dict[str, float]
-
-
-def summarize(project: Project, ballots: dict[str, list[str]]) -> RankingSummary:
-    ids = {alternative.id for alternative in project.alternatives}
-    points: dict[str, dict[str, float]] = {}
-    for expert in project.experts:
-        order = ballots.get(expert.id, [])
-        if is_complete_order(order, ids):
-            points[expert.id] = {key: len(ids) - i for i, key in enumerate(order)}
-    return _summarize(ids, points)
-
-
-def is_complete_order(order: list[str], ids: set[str]) -> bool:
-    return (len(ids) >= 2 and isinstance(order, list) and len(order) == len(ids)
-            and all(isinstance(key, str) for key in order) and set(order) == ids)
+class StrictRankingSummary:
+    r_i: list[int]
+    rr_i: list[float]
+    places: list[int]
+    r_mean: float
+    S: float
+    W: float | None
+    chi_square: float | None
+    df: int
 
 
 @dataclass(frozen=True)
@@ -134,25 +139,3 @@ def _agreement_statistics(
     W_excel = 12 * S / base
     chi_square = d * (m - 1) * W  # Формула (7.10) после сокращения.
     return W, W_excel, chi_square
-
-
-def _summarize(
-    ids: set[str], points: dict[str, dict[str, float]]
-) -> RankingSummary:
-    totals = {key: sum(ballot[key] for ballot in points.values()) for key in ids}
-    grand_total = sum(totals.values())
-    normalized_ranks = (
-        {key: total / grand_total for key, total in totals.items()} if grand_total else {}
-    )
-    concordance = _kendall_w(totals, len(points))
-    return RankingSummary(points, totals, concordance, normalized_ranks)
-
-
-def _kendall_w(totals: dict[str, float], experts: int) -> float | None:
-    alternatives = len(totals)
-    denominator = experts ** 2 * (alternatives ** 3 - alternatives)
-    if experts < 2 or not denominator:
-        return None
-    mean = experts * (alternatives + 1) / 2
-    squared_deviations = sum((total - mean) ** 2 for total in totals.values())
-    return 12 * squared_deviations / denominator

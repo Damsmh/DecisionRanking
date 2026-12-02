@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from PySide6.QtCore import QObject, Signal
 
 from ..core.models import Alternative, Dataset, Expert, MatrixKind, PairwiseMatrix, Project
-from ..core.ranking import RankingSummary, is_complete_order, summarize
+from ..core.ranking import TiedRankingSummary, is_valid_rank, summarize_with_ties
 
 
 class AppState(QObject):
@@ -62,6 +62,8 @@ class AppState(QObject):
         for expert_id, groups in dataset.tied_rankings.items():
             remaining = [[key for key in group if key != alternative_id] for group in groups]
             dataset.tied_rankings[expert_id] = [group for group in remaining if group]
+        for ranks in dataset.tied_ranks.values():
+            ranks.pop(alternative_id, None)
         self.project.alternatives = [
             a for a in self.project.alternatives if a.id != alternative_id
         ]
@@ -81,24 +83,76 @@ class AppState(QObject):
         dataset = self.dataset
         dataset.rankings.pop(expert_id, None)
         dataset.tied_rankings.pop(expert_id, None)
+        dataset.tied_ranks.pop(expert_id, None)
         self.project.experts = [e for e in self.project.experts if e.id != expert_id]
         dataset.judgements = [m for m in dataset.judgements if m.expert_id != expert_id]
         self.changed.emit()
 
-    def set_ranking(self, expert_id: str, order: list[str]) -> None:
-        ids = self._ballot_alternatives(expert_id)
-        if not is_complete_order(order, ids):
-            raise ValueError("Укажите порядок всех альтернатив.")
-        self.dataset.rankings[expert_id] = order.copy()
-        self.changed.emit()
-
-    def ranking_summary(self) -> RankingSummary:
-        return summarize(self.project, self.dataset.rankings)
-
-    def _ballot_alternatives(self, expert_id: str) -> set[str]:
+    def set_tied_ranking(self, expert_id: str, ranks: dict[str, float]) -> None:
         if not any(expert.id == expert_id for expert in self.project.experts):
             raise ValueError("Выберите эксперта для ввода оценки.")
-        return {alternative.id for alternative in self.project.alternatives}
+        if not self._is_complete_ballot(ranks):
+            raise ValueError("Заполните все ранги от 1 до числа альтернатив с шагом 0,5.")
+        self.dataset.tied_ranks[expert_id] = ranks.copy()
+        self.changed.emit()
+
+    def saved_tied_ranks(self, expert_id: str | None) -> dict[str, float]:
+        dataset = self.dataset
+        if expert_id in dataset.tied_ranks:
+            ranks = dataset.tied_ranks[expert_id]
+            return ranks.copy() if isinstance(ranks, dict) else {}
+
+        # Старый JSON хранил группы от лучших к худшим. Восстанавливаем ранги
+        # как среднее баллов занятых внутри группы позиций.
+        ids = {alternative.id for alternative in self.project.alternatives}
+        groups = dataset.tied_rankings.get(expert_id, [])
+        if not isinstance(groups, list):
+            return {}
+        filtered_groups = []
+        seen = set()
+        for group in groups:
+            if not isinstance(group, list):
+                continue
+            members = []
+            for key in group:
+                if isinstance(key, str) and key in ids and key not in seen:
+                    members.append(key)
+                    seen.add(key)
+            if members:
+                filtered_groups.append(members)
+
+        ranks = {}
+        next_rank = len(seen)
+        for group in filtered_groups:
+            rank = next_rank - (len(group) - 1) / 2
+            ranks.update(dict.fromkeys(group, rank))
+            next_rank -= len(group)
+        return ranks
+
+    def tied_ballots(self) -> dict[str, dict[str, float]]:
+        ballots = {}
+        for expert in self.project.experts:
+            ranks = self.saved_tied_ranks(expert.id)
+            if self._is_complete_ballot(ranks):
+                ballots[expert.id] = ranks
+        return ballots
+
+    def ranking_summary(
+        self, ballots: dict[str, dict[str, float]]
+    ) -> TiedRankingSummary | None:
+        if not ballots:
+            return None
+        r_is = [
+            [ranks[alternative.id] for ranks in ballots.values()]
+            for alternative in self.project.alternatives
+        ]
+        return summarize_with_ties(r_is)
+
+    def _is_complete_ballot(self, ranks: dict[str, float]) -> bool:
+        ids = {alternative.id for alternative in self.project.alternatives}
+        return len(ids) >= 2 and ranks.keys() == ids and all(
+            is_valid_rank(rank, len(ids)) for rank in ranks.values()
+        )
 
     def _next_id(self, prefix: str) -> str:
         used = {entry.id for entry in (

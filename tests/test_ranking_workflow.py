@@ -46,19 +46,30 @@ class RankingWorkflowTest(unittest.TestCase):
             window.admin.open_expert.click()
             expert = window.expert
             self.assertEqual(window.role, Role.EXPERT)
-            expert.strict.input.down.click()
-            expert.strict.confirm.click()
-            self.assertEqual(state.dataset.rankings[first], [b, a, c])
+            self.assertEqual(expert.method_tabs.tabText(0), "Со связанными рангами")
+            expert.tied.confirm.click()
+            self.assertEqual(state.dataset.tied_ranks, {})
+            for key, rank in zip((a, b, c), (2.5, 2.5, 1)):
+                expert.tied.input.inputs[key].setValue(rank)
+            expert.tied.confirm.click()
+            self.assertEqual(state.dataset.tied_ranks[first], {a: 2.5, b: 2.5, c: 1})
+            self.assertTrue(expert.tied.results.isEnabled())
+            expert.tied.input.inputs[a].setValue(3)
+            self.assertFalse(expert.tied.results.isEnabled())
 
             self._check_placeholder(expert.method_tabs)
-            expert.method_tabs.setCurrentWidget(expert.strict)
+            expert.method_tabs.setCurrentWidget(expert.tied)
             expert.experts.setCurrentIndex(1)
-            expert.strict.confirm.click()
-            expert.strict.results.click()
+            for key, rank in zip((a, b, c), (3, 2, 1)):
+                expert.tied.input.inputs[key].setValue(rank)
+            expert.tied.confirm.click()
+            expert.tied.results.click()
             analyst = window.analyst
             self.assertEqual(window.role, Role.ANALYST)
-            self.assertIs(analyst.method_tabs.currentWidget(), analyst.strict)
-            self.assertIn("0,750", analyst.strict.status.text())
+            self.assertIs(analyst.method_tabs.currentWidget(), analyst.tied)
+            self.assertIn("W (7.8) = 0,928571", analyst.tied.status.text())
+            self.assertIn("χ² = 3,71429", analyst.tied.status.text())
+            self.assertEqual(analyst.tied.table.item(0, 2).text(), "2,5")
             self._check_placeholder(analyst.method_tabs)
 
             analyst.footer.buttons[Role.ADMIN].click()
@@ -68,14 +79,29 @@ class RankingWorkflowTest(unittest.TestCase):
             ):
                 self._button(window.admin, "Сохранить проект").click()
             saved = store.load(path)[0]
-            self.assertEqual(saved.rankings[second], [a, b, c])
-            self.assertEqual(saved.tied_rankings, {})
+            self.assertEqual(saved.tied_ranks[second], {a: 3, b: 2, c: 1})
+            self.assertEqual(saved.rankings, {})
 
             state.add_alternative("D")
-            self.assertFalse(state.ranking_summary().points)
+            self.assertEqual(state.tied_ballots(), {})
+
+    def test_existing_groups_restore_as_numeric_ranks(self):
+        state = AppState(store.load_or_default(Path("nonexistent-projects.json")))
+        a = state.add_alternative("A").id
+        b = state.add_alternative("B").id
+        c = state.add_alternative("C").id
+        expert_id = state.add_expert("Эксперт").id
+        state.dataset.tied_rankings[expert_id] = [[a, b], [c]]
+        self.assertEqual(state.tied_ballots(), {expert_id: {a: 2.5, b: 2.5, c: 1}})
+        state.set_tied_ranking(expert_id, {a: 2, b: 2, c: 1})
+        state.remove_alternative(c)
+        self.assertEqual(state.tied_ballots(), {expert_id: {a: 2, b: 2}})
+        state.remove_expert(expert_id)
+        self.assertEqual(state.dataset.tied_ranks, {})
 
     def _check_placeholder(self, tabs):
         tabs.setCurrentIndex(1)
+        self.assertEqual(tabs.tabText(1), "Без связанных рангов")
         self.assertIn("Метод в разработке.", [label.text() for label in tabs.currentWidget().findChildren(QLabel)])
         self.assertFalse(tabs.currentWidget().findChildren(QPushButton))
 

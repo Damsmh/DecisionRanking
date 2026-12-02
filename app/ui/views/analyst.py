@@ -4,7 +4,7 @@ from PySide6.QtWidgets import QLabel
 from ...core.models import Role
 from ..widgets import AnimatedTabs
 from .base import SplitPage
-from .ranking import RankingResults, STRICT_RANKING_TITLE, TIED_RANKING_TITLE, tied_ranking_placeholder
+from .ranking import RankingResults, STRICT_RANKING_TITLE, TIED_RANKING_TITLE, strict_ranking_placeholder
 
 
 class AnalystPage(SplitPage):
@@ -21,16 +21,16 @@ class AnalystPage(SplitPage):
         self.main_v.addWidget(bar)
 
         self.method_tabs = AnimatedTabs()
-        self.strict = RankingResults(state)
-        self.method_tabs.addTab(self.strict, STRICT_RANKING_TITLE)
-        self.method_tabs.addTab(tied_ranking_placeholder(), TIED_RANKING_TITLE)
+        self.tied = RankingResults(state)
+        self.method_tabs.addTab(self.tied, TIED_RANKING_TITLE)
+        self.method_tabs.addTab(strict_ranking_placeholder(), STRICT_RANKING_TITLE)
         self.main_v.addWidget(self.method_tabs, 1)
         self.reload()
 
     def reload(self):
         super().reload()
         self.sync_project_box()
-        self.strict.reload()
+        self.tied.reload()
 
     def show_ranking(self):
-        self.method_tabs.setCurrentWidget(self.strict)
+        self.method_tabs.setCurrentWidget(self.tied)
