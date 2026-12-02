@@ -52,7 +52,6 @@ class TiedRankingSummary:
     T_s: list[int]
     T_total: int
     W: float | None
-    W_excel: float | None
     chi_square: float | None
 
 
@@ -91,13 +90,13 @@ def summarize_with_ties(r_is: list[list[float]]) -> TiedRankingSummary:
     # Поправка считается отдельно для каждого столбца с рангами эксперта.
     T_s = [sum(h ** 3 - h for h in groups) for groups in h_k]
     T_total = sum(T_s)
-    W, W_excel, chi_square = _agreement_statistics(m, d, S, T_total)
+    W, chi_square = _agreement_statistics(m, d, S, T_total)
     return TiedRankingSummary(
         m=m, d=d, r_i=r_i, r_total=r_total, rr_i=rr_i,
         rr_i_rounded=rr_i_rounded, places=places,
         r_mean=r_mean, deviations=deviations, squared_deviations=squared_deviations,
         S=S, H_s=H_s, h_k=h_k, T_s=T_s, T_total=T_total,
-        W=W, W_excel=W_excel, chi_square=chi_square,
+        W=W, chi_square=chi_square,
     )
 
 
@@ -125,17 +124,14 @@ def _tie_group_sizes(expert_ranks: tuple[float, ...]) -> list[int]:
 
 def _agreement_statistics(
     m: int, d: int, S: float, T_total: int
-) -> tuple[float | None, float | None, float | None]:
+) -> tuple[float | None, float | None]:
     if d < 2:
-        return None, None, None
+        return None, None
 
-    base = d ** 2 * (m ** 3 - m)
-    denominator = base - d * T_total
+    denominator = d ** 2 * (m ** 3 - m) - d * T_total
     if not denominator:
-        return None, None, None
+        return None, None
 
     W = 12 * S / denominator
-    # Пример Excel ссылается на пустую E16 вместо суммы T_s в E17.
-    W_excel = 12 * S / base
     chi_square = d * (m - 1) * W
-    return W, W_excel, chi_square
+    return W, chi_square

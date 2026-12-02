@@ -34,7 +34,6 @@ class TiedRankingTest(unittest.TestCase):
         self.assertEqual(result.T_s, [6, 30, 24, 0])
         self.assertEqual(result.T_total, 60)
         self.assertAlmostEqual(result.W, 0.7781825153)
-        self.assertAlmostEqual(result.W_excel, 0.755022, places=6)
         self.assertAlmostEqual(result.chi_square, 21.78911, places=5)
 
     def test_zero_denominator_and_single_expert(self):

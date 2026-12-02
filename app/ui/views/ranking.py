@@ -185,7 +185,7 @@ class RankingResults(QWidget):
             correction_rows = [
                 ("Hₛ — число групп", [str(count) for count in summary.H_s]),
                 ("hₖ — размеры групп", [", ".join(map(str, sizes)) or "—" for sizes in summary.h_k]),
-                ("Tₛ — поправка", [str(correction) for correction in summary.T_s]),
+                ("Tₛ — показатель связанных рангов", [str(T_s) for T_s in summary.T_s]),
             ]
         self.table.setRowCount(len(project.alternatives) + len(correction_rows))
         # Строки идут в порядке проекта, как в исходной таблице задания.
@@ -223,10 +223,8 @@ class RankingResults(QWidget):
         self.leader.setText(f"{label} · {', '.join(leaders)}")
         text = f"Принято оценок: {summary.d} из {len(project.experts)}"
         if summary.W is not None:
-            text += f"   ·   W с поправкой = {_fixed(summary.W, 6)}"
+            text += f"   ·   W = {_fixed(summary.W, 6)}"
             text += f"   ·   χ² = {_fixed(summary.chi_square, 5)}"
-            if summary.T_total:
-                text += f"   ·   W без поправки = {_fixed(summary.W_excel, 6)}"
         elif summary.d < 2:
             text += "   ·   Для W нужны оценки двух экспертов"
         else:
