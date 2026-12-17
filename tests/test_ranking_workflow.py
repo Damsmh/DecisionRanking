@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTabWidget
+from PySide6.QtWidgets import QApplication, QLabel, QMessageBox, QPushButton, QTabWidget
 from PySide6.QtTest import QTest
 
 from app.core.models import Role
@@ -20,6 +20,27 @@ class RankingWorkflowTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+
+    def test_delete_project(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "projects.json"
+            state = AppState(store.load_or_default(path))
+            window = MainWindow(state)
+            self.addCleanup(window.close)
+            state.add_project("Второй")
+            second = state.dataset
+            state.select(0)
+            with patch.object(QMessageBox, "exec", side_effect=[QMessageBox.No, QMessageBox.Yes, QMessageBox.Yes]):
+                window.admin.delete_project.click()
+                self.assertEqual(len(state.datasets), 2)
+                window.admin.delete_project.click()
+                self.assertIs(state.dataset, second)
+                self.assertEqual(window.admin.project_box.currentText(), "Второй")
+                store.save(path, state.datasets)
+                self.assertEqual(store.load(path), [second])
+                window.admin.delete_project.click()
+                self.assertEqual(window.admin.project_box.count(), 1)
+                self.assertEqual(state.project.name, "Новый проект")
 
     def test_admin_expert_and_analyst(self):
         with tempfile.TemporaryDirectory() as directory:

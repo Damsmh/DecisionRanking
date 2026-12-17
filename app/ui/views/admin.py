@@ -16,6 +16,9 @@ class AdminPage(SplitPage):
         super().__init__(state, parent=parent)
         self.add_brand()
         self.add_project_selector()
+        self.delete_project = button("Удалить проект", "delete_outline")
+        self.delete_project.clicked.connect(self._remove_project)
+        self.rail_v.addWidget(self.delete_project)
         self.finish_rail(Role.ADMIN)
 
         bar, header = self.make_topbar()
@@ -151,6 +154,18 @@ class AdminPage(SplitPage):
         if dialog.exec() and (name := dialog.value("Имя")):
             self.state.add_expert(name, dialog.value("E-mail"))
             self.reload()
+
+    def _remove_project(self):
+        message = f"Удалить проект «{self.state.project.name}» вместе со всеми альтернативами, экспертами и оценками?"
+        if len(self.state.datasets) == 1:
+            message += "\nВместо него откроется пустой проект."
+        message += "\nЧтобы записать изменения на диск, нажмите «Сохранить проект» после удаления."
+        dialog = QMessageBox(QMessageBox.Question, "Удалить проект?", message,
+                             QMessageBox.Yes | QMessageBox.No, self)
+        dialog.setTextFormat(Qt.PlainText)
+        dialog.setDefaultButton(QMessageBox.No)
+        if dialog.exec() == QMessageBox.Yes:
+            self.state.remove_current_project()
 
     def _new_project(self):
         dialog = FormDialog(

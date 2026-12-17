@@ -47,6 +47,13 @@ class AppState(QObject):
         self.select(len(self.datasets) - 1)
         return self._index
 
+    def remove_current_project(self) -> None:
+        del self.datasets[self._index]
+        if not self.datasets:
+            self.datasets.append(Dataset(Project("P1", "Новый проект")))
+        self._index = min(self._index, len(self.datasets) - 1)
+        self.project_changed.emit()
+
     def add_alternative(self, name: str, meta: dict | None = None) -> Alternative:
         alternative = Alternative(self._next_id("A"), name, meta or {})
         self.project.alternatives.append(alternative)
