@@ -1,7 +1,3 @@
-"""Каркас: один QStackedWidget на три аккаунта, без авторизации.
-
-Роль — это просто выбранный аккаунт. Она меняет только доступный экран.
-"""
 from __future__ import annotations
 
 from PySide6.QtWidgets import (
@@ -65,7 +61,6 @@ class MainWindow(QMainWindow):
 
         self.switch_role(Role.ADMIN, force=True)
 
-    # ----------------------------------------------------------- навигация
 
     def switch_role(self, role: Role, force: bool = False) -> None:
         if not isinstance(role, Role):
@@ -89,7 +84,6 @@ class MainWindow(QMainWindow):
         self.switch_role(Role.ANALYST)
         self.analyst.show_ranking()
 
-    # ------------------------------------------------------------- данные
 
     def save_data(self) -> None:
         try:
@@ -109,7 +103,6 @@ class MainWindow(QMainWindow):
         for page in self.pages.values():
             page.reload()
 
-    # --------------------------------------------------------------- тема
 
     def toggle_theme(self) -> None:
         app = QApplication.instance()

@@ -145,7 +145,6 @@ class StrictRankingResults(QWidget):
         self.table.setHorizontalHeaderLabels(headers)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
 
-        # ВАЖНО: Устанавливаем количество строк всегда, даже если summary = None
         self.table.setRowCount(len(project.alternatives))
 
         for row, alternative in enumerate(project.alternatives):
@@ -361,7 +360,6 @@ class RankingResults(QWidget):
                 ("Tₛ — показатель связанных рангов", [str(T_s) for T_s in summary.T_s]),
             ]
         self.table.setRowCount(len(project.alternatives) + len(correction_rows))
-        # Строки идут в порядке проекта, как в исходной таблице задания.
         for row, alternative in enumerate(project.alternatives):
             points = [_number(ballots.get(e.id, {}).get(alternative.id)) for e in project.experts]
             place = "—"

@@ -1,8 +1,3 @@
-"""Общая основа экранов D · Split: своя левая панель + рабочая область.
-
-Каждый экран сам наполняет левую панель, а внизу ставит общий блок:
-переключатель темы и три безымянных аккаунта.
-"""
 from __future__ import annotations
 
 from PySide6.QtCore import Signal
@@ -57,7 +52,6 @@ class SplitPage(QWidget):
         root.addWidget(self.rail)
         root.addWidget(self.main, 1)
 
-    # ------------------------------------------------------- элементы рельса
 
     def add_brand(self) -> None:
         self.rail_v.addWidget(Brand())
@@ -101,7 +95,6 @@ class SplitPage(QWidget):
         self.footer.theme_toggled.connect(self.theme_requested.emit)
         self.rail_v.addWidget(self.footer)
 
-    # ------------------------------------------------------------- сервис
 
     def set_dark(self, dark: bool) -> None:
         self._dark = dark
@@ -113,10 +106,9 @@ class SplitPage(QWidget):
         if self.footer is not None:
             self.footer.set_current(role)
 
-    def reload(self) -> None:  # переопределяется экранами
+    def reload(self) -> None:
         self.dirty = False
 
-    # -------------------------------------------------------- шапка экрана
 
     def make_topbar(self) -> tuple[QFrame, QHBoxLayout]:
         bar = QFrame()

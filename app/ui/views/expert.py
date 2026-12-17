@@ -68,5 +68,4 @@ class ExpertPage(SplitPage):
         self.strict.reload(expert_id)
 
     def _ballot_accepted(self):
-        # После принятия оценки текущий редактор уже актуален.
         self.dirty = False

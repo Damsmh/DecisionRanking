@@ -5,7 +5,6 @@ __pycache__/
 /.build-tools/
 /build/
 /dist/
-/AGENTS.md
 
 /.env
 /.env.*

@@ -196,7 +196,6 @@ def _material_icon(name, foreground, muted):
         painter = QPainter(pixmap)
         bounds = QRectF(0, 0, 24, 24)
         renderer.render(painter, bounds)
-        # Меняем цвет SVG по палитре, сохраняя его прозрачность.
         painter.setCompositionMode(QPainter.CompositionMode_SourceIn)
         painter.fillRect(bounds, QColor(color))
         painter.end()

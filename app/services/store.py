@@ -1,9 +1,3 @@
-"""Простое хранилище: проекты и оценки в одном JSON-файле.
-
-Нужно, чтобы UI запускался и проверялся без БД, а математику можно было
-отлаживать на реальных данных из интерфейса. Формат стабильный и
-человекочитаемый — его удобно приложить к курсовой.
-"""
 from __future__ import annotations
 
 import json
@@ -81,11 +75,10 @@ def load_or_default(path: Path = DEFAULT_PATH) -> List[Dataset]:
             if datasets:
                 return datasets
         except (OSError, ValueError, KeyError):
-            pass  # битый файл не должен ронять приложение
+            pass
     return [Dataset(Project("P1", "Новый проект"))]
 
 
-# ------------------------------------------------------------------ словари
 
 
 def _project_to_dict(project: Project) -> Dict[str, Any]:
